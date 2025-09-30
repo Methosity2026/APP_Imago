@@ -28,9 +28,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 Route::prefix("/api")->group(function () {
     Route::post('/login', [ApiController::class, "postLogin"]);
+    // Registration endpoints from upstream (read-only proxy + payload echo)
+    Route::post('/register', [ApiController::class, "register"]);
     Route::get('/match-profile', [ApiController::class, "getMatchProfile"]);
     Route::get('/matches', [ApiController::class, "getMatches"]);
     Route::get('/notifications', [ApiController::class, "getNotifications"]);
+    // Reference data endpoints used by registration/questions flows
+    Route::get('/activities', [ApiController::class, "getActivities"]);
+    Route::get('/language', [ApiController::class, "getLanguage"]);
+    Route::get('/registration', [ApiController::class, "getRegistration"]);
+    Route::get('/sex', [ApiController::class, "getSex"]);
+    Route::get('/questions', [ApiController::class, "getQuestions"]);
 });
 
 require __DIR__.'/settings.php';

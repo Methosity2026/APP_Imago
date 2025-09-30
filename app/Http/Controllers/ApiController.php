@@ -12,6 +12,16 @@ class ApiController extends Controller
         return ["test" => true];
     }
 
+    // Upstream-compatible registration endpoint: echo payload for now
+    public function register(Request $request)
+    {
+        return response()->json([
+            'success' => true,
+            'message' => 'Payload received',
+            'data' => $request->all(),
+        ], 201);
+    }
+
     public function postLogin(Request $request){
 
         $email = $request->get("email");
@@ -74,6 +84,32 @@ class ApiController extends Controller
             "UNC" => 5
         ]);
 
+    }
+
+    // Reference data endpoints used by registration/questions flows
+    public function getActivities(Request $request)
+    {
+        return CurlHelper::get("IMAGOBase/JS_Activities");
+    }
+
+    public function getLanguage(Request $request)
+    {
+        return CurlHelper::get("IMAGOBase/JS_Langue");
+    }
+
+    public function getRegistration(Request $request)
+    {
+        return CurlHelper::get("IMAGOBase/JS_Registration_EN");
+    }
+
+    public function getSex(Request $request)
+    {
+        return CurlHelper::get("IMAGOBase/JS_Sex");
+    }
+
+    public function getQuestions(Request $request)
+    {
+        return CurlHelper::get("IMAGOBase/JS_Question_EN");
     }
 
 }
