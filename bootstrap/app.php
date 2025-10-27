@@ -29,7 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
 
     $middleware->alias([
-            'imagoauth' => GoImageAuth::class
+            'imagoauth' => GoImageAuth::class,
+            'auth.api' => \App\Http\Middleware\ApiAuthenticator::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

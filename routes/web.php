@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ApiController;
+use App\Http\Controllers\ChatApiController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use App\Http\Controllers\FrontendController;
@@ -39,6 +40,17 @@ Route::prefix("/api")->group(function () {
     Route::get('/registration', [ApiController::class, "getRegistration"]);
     Route::get('/sex', [ApiController::class, "getSex"]);
     Route::get('/questions', [ApiController::class, "getQuestions"]);
+    // Chat backend endpoints (protected via auth.api)
+    Route::post('/message', [ChatApiController::class, 'sendMessage']);
+
+    Route::middleware(['auth.api'])->group(function () {
+        Route::post('/rooms', [ChatApiController::class, 'createRoom']);
+        Route::get('/rooms', [ChatApiController::class, 'listRooms']);
+        Route::post('/rooms/{room}/suspend', [ChatApiController::class, 'suspendRoom']);
+        Route::post('/rooms/{room}/unsuspend', [ChatApiController::class, 'unsuspendRoom']);
+        Route::post('/rooms/{room}/delete', [ChatApiController::class, 'deleteRoom']);
+        Route::post('/rooms/reset-chat-counter', [ChatApiController::class, 'resetChatCounter']);
+    });
 });
 
 require __DIR__.'/settings.php';
