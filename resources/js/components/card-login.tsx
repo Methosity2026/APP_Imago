@@ -59,24 +59,26 @@ export function CardLogin() {
   }
 
   return (
-      <div className="flex w-full justify-center">
-          <div className="flex h-screen w-full justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-6">
-              <div className="w-full max-w-md space-y-6 rounded-2xl bg-white p-6 shadow-lg">
-                  <div className="space-y-3 text-center">
-                      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary">
-                          <Lock className="h-8 w-8 text-primary-foreground" />
+        <>
+        <div className="flex items-center justify-center min-h-screen bg-page-soft">
+            <div className="w-full max-w-md p-8 space-y-6 bg-white rounded-lg shadow-md ring-1 ring-black/5">
+                <div className="text-center space-y-3">
+                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-gradient shadow-sm">
+                        <Lock className="h-8 w-8 text-white" />
                       </div>
-                      <h1 className="text-2xl font-bold">Secure Login</h1>
-                      <p className="text-sm text-muted-foreground">Access your account securely</p>
+                    <h1 className="leading-tight">
+                        <span className="text-3xl text-brand-gradient font-extrabold tracking-wide">GO-IMAGO</span>
+                    </h1>
+                    <p className="text-gray-700">Sign in to continue to your account</p>
                   </div>
 
                   <form onSubmit={validateLogin} className="space-y-5">
                       <div className="space-y-2">
-                          <Label htmlFor="email" className="text-sm font-medium">
+                          <Label htmlFor="email" className="text-sm font-medium text-gray-800">
                               Email Address
                           </Label>
                           <div className="relative">
-                              <Mail className="absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 transform text-muted-foreground" />
+                              <Mail className="absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 transform text-gray-400" />
                               <Input
                                   onChange={(e) => {
                                       setEmail(e.target.value);
@@ -84,17 +86,17 @@ export function CardLogin() {
                                   id="email"
                                   type="email"
                                   placeholder="your@email.com"
-                                  className="h-12 pl-10"
+                                  className="h-12 pl-10 bg-white text-gray-900 placeholder:text-gray-500 border-gray-300 focus-visible:border-2 focus-visible:border-gray-400 dark:bg-white dark:text-gray-900 dark:placeholder:text-gray-500"
                               />
                           </div>
                       </div>
 
                       <div className="space-y-2">
-                          <Label htmlFor="password" className="text-sm font-medium">
+                          <Label htmlFor="password" className="text-sm font-medium text-gray-800">
                               Password
                           </Label>
                           <div className="relative">
-                              <Lock className="absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 transform text-muted-foreground" />
+                              <Lock className="absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 transform text-gray-400" />
                               <Input
                                   onChange={(e) => {
                                       setPassword(e.target.value);
@@ -102,7 +104,7 @@ export function CardLogin() {
                                   id="password"
                                   type={showPassword ? 'text' : 'password'}
                                   placeholder="••••••••"
-                                  className="h-12 pr-10 pl-10"
+                                  className="h-12 pr-10 pl-10 bg-white text-gray-900 placeholder:text-gray-500 border-gray-300 focus-visible:border-2 focus-visible:border-gray-400 dark:bg-white dark:text-gray-900 dark:placeholder:text-gray-500"
                               />
                               <button
                                   type="button"
@@ -110,9 +112,9 @@ export function CardLogin() {
                                   className="absolute top-1/2 right-3 -translate-y-1/2 transform"
                               >
                                   {showPassword ? (
-                                      <EyeOff className="h-5 w-5 text-muted-foreground" />
+                                      <EyeOff className="h-5 w-5 text-gray-400" />
                                   ) : (
-                                      <Eye className="h-5 w-5 text-muted-foreground" />
+                                      <Eye className="h-5 w-5 text-gray-400" />
                                   )}
                               </button>
                           </div>
@@ -121,27 +123,33 @@ export function CardLogin() {
                       <div className="flex items-center justify-between">
                           <div className="flex items-center space-x-2">
                               <Checkbox id="remember" />
-                              <Label htmlFor="remember" className="text-sm">
+                              <Label htmlFor="remember" className="text-sm font-medium text-gray-800">
                                   Remember me
                               </Label>
                           </div>
-                          <button className="text-sm text-primary hover:underline">Forgot password?</button>
+                          <Link href="#" className="text-sm font-medium text-indigo-700 hover:underline">
+                            Forgot password?
+                          </Link>
                       </div>
 
-                      <Button type="submit" disabled={loading} className="h-12 w-full text-base font-medium disabled:bg-gray-500" size="lg">
+                      <Button
+                          type="submit"
+                          disabled={loading}
+                          className="hover-shimmer w-full py-3 text-sm font-medium text-white rounded-md bg-brand-gradient hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50"
+                      >
                           {loading ? 'Authenticating...' : 'Sign In'}
                       </Button>
                   </form>
 
-                  <div className="text-center">
-                      <span className="text-sm text-muted-foreground">{"Don't have an account? "}</span>
-                      <Link href="/register">
-                          <button className="text-sm font-medium text-primary hover:underline">Sign up here</button>
+                  <div className="text-center text-sm text-gray-800">
+                       {"Don't have an account? "}
+                       <Link href="/register" className="font-medium text-indigo-700 hover:underline focus:outline-none">
+                           Sign up here
                       </Link>
                   </div>
               </div>
           </div>
           <ToastContainer />
-      </div>
+        </>
   );
 }

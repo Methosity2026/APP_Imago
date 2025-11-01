@@ -1,7 +1,11 @@
 <?php
 
 use App\Http\Controllers\ApiController;
+<<<<<<< HEAD
 use App\Http\Controllers\ChatApiController;
+=======
+use App\Http\Controllers\Api\MatchController;
+>>>>>>> fbdebc3 (UI sandbox: align matched card and data types to Laravel MatchResource; remove non-existent fields; sample data mirrors backend shape; prep theme toggle.)
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use App\Http\Controllers\FrontendController;
@@ -32,7 +36,8 @@ Route::prefix("/api")->group(function () {
     // Registration endpoints from upstream (read-only proxy + payload echo)
     Route::post('/register', [ApiController::class, "register"]);
     Route::get('/match-profile', [ApiController::class, "getMatchProfile"]);
-    Route::get('/matches', [ApiController::class, "getMatches"]);
+    // Use POST for matches to comply with upstream requirement and our proxy
+    Route::post('/matches', [MatchController::class, 'index']);
     Route::get('/notifications', [ApiController::class, "getNotifications"]);
     // Reference data endpoints used by registration/questions flows
     Route::get('/activities', [ApiController::class, "getActivities"]);

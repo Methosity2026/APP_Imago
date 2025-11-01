@@ -104,3 +104,81 @@ Once both servers are running, you can view the application by navigating to **h
 -   **`routes/web.php`**: Defines all the main routes for the application.
 -   **`resources/js`**: This is where all the frontend React code, components, and pages are located.
 -   **`.env`**: Your local configuration file. It is **never** committed to version control to keep secrets safe.
+
+---
+
+## UI – Source of Truth and Workflow
+
+- We build and preview UI exclusively in `go-imago` (Laravel + Inertia + Vite).
+- Ignore the `frontend/` and `ui/` demo folders for day‑to‑day work; they are prototypes.
+
+### Daily workflow (Windows PowerShell)
+1. Set-Location "C:\\Users\\camil\\OneDrive\\Desktop\\go-imago-main\\go-imago"
+2. composer install
+3. npm install --no-audit --no-fund
+4. Open two terminals:
+   - Terminal A: `php artisan serve`
+   - Terminal B: `npm run dev`
+5. Browse `http://127.0.0.1:8000` and hard refresh after edits (Ctrl+Shift+R).
+
+---
+
+## Troubleshooting (what we learned)
+
+- "Edits not visible" → Vite wasn’t running, so the browser served old assets.
+  - Fix: run `npm run dev` in `go-imago` and hard refresh.
+- "Wrong app edited" → Changes were made in `frontend/` while the live app was `go-imago`.
+  - Fix: only edit files under `go-imago/resources/js/**`.
+- "Dark inputs/white text hard to read" → Auto dark mode via `app.blade.php` added the `dark` class.
+  - Fix: force light once in browser console:
+    ```js
+    document.cookie = "appearance=light; path=/; max-age=31536000"; location.reload();
+    ```
+- "Autofill turns fields dark" → Browser autofill styles painted inputs.
+  - Fix: added CSS in `resources/css/app.css` to neutralize autofill and keep inputs white.
+- "composer/php not recognized" → Tools not on PATH.
+  - Fix: Install Composer (bundled PHP) via Composer‑Setup, reopen PowerShell.
+- "npm ERESOLVE" → Peer deps conflict.
+  - Fix: `npm install --legacy-peer-deps` in `go-imago`.
+
+---
+
+## UI Guidelines (current defaults)
+
+- Inputs (`resources/js/components/ui/input.tsx`)
+  - Background: `bg-white`
+  - Text: `text-gray-900`, placeholder `text-gray-500`
+  - Border: `border-gray-300`
+  - Focus: `focus-visible:border-2 focus-visible:border-gray-400 focus-visible:ring-1 focus-visible:ring-black/30`
+  - Height/padding: `h-10 px-3 py-2`, radius `rounded-md`
+- Labels & small text
+  - Labels: `text-gray-800`
+  - Helper/secondary: `text-gray-700` (aim for AA contrast)
+- Cards
+  - Background: `bg-white`
+  - Chroming: `ring-1 ring-black/5 shadow-md`, generous `p-8` spacing
+- CTA Button
+  - Keep brand gradient; text `text-white`, hover darkens slightly
+
+Glossary
+- Focus ring: the subtle outline on focus for accessibility.
+- Helper text: small explanatory copy below labels.
+- Placeholder: hint text inside inputs (lower contrast than labels).
+
+---
+
+## Rollout Plan (1 week)
+
+1) Confirm login inputs and small text contrast across light mode.
+2) Apply same Input/Label pattern to all auth pages.
+3) Extract reusable Form pattern (Label + Input + Help + Error).
+4) Sweep settings and registration pages.
+5) Final pass on spacing, tokens, and docs.
+
+---
+
+## Where to edit
+
+- Components: `go-imago/resources/js/components/**`
+- Pages: `go-imago/resources/js/pages/**`
+- Global CSS/tokens: `go-imago/resources/css/app.css`

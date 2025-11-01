@@ -156,4 +156,91 @@
     body {
         @apply bg-background text-foreground;
     }
+
+    /* Neutralize browser autofill styling (keep inputs white, text dark) */
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus,
+    textarea:-webkit-autofill,
+    select:-webkit-autofill {
+        -webkit-box-shadow: 0 0 0px 1000px #ffffff inset !important;
+        box-shadow: 0 0 0 1000px #ffffff inset !important;
+        -webkit-text-fill-color: #111827 !important; /* gray-900 */
+        transition: background-color 5000s ease-in-out 0s;
+    }
+}
+
+/* Brand gradients and utilities (non-breaking) */
+@layer utilities {
+    .bg-brand-gradient {
+        /* Deeper, more saturated violet→cyan for stronger CTA contrast */
+        background-image: linear-gradient(90deg, oklch(0.7 0.26 315) 0%, oklch(0.72 0.19 215) 100%);
+    }
+
+    .text-brand-gradient {
+        /* Slightly darker heading gradient for readability */
+        background-image: linear-gradient(90deg, oklch(0.72 0.24 315) 0%, oklch(0.75 0.18 215) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    .bg-page-soft {
+        background-image: radial-gradient(1200px 600px at 20% -10%, oklch(0.99 0.03 300 / 0.18), transparent 60%),
+            radial-gradient(1000px 500px at 90% 0%, oklch(0.99 0.03 220 / 0.16), transparent 60%);
+    }
+
+    /* Subtle front glow overlay for CTA buttons */
+    .btn-front-glow {
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+    }
+    .btn-front-glow::before {
+        content: "";
+        position: absolute;
+        inset: -25%;
+        border-radius: inherit;
+        background-image: conic-gradient(at 30% 30%, oklch(0.7 0.26 315) 0%, oklch(0.72 0.19 215) 50%, oklch(0.7 0.26 315) 100%);
+        filter: blur(14px);
+        opacity: 0.18; /* subtle */
+        pointer-events: none;
+        z-index: 1;
+    }
+    .btn-front-glow > * { position: relative; z-index: 2; }
+}
+
+/* Simple keyframes for subtle motion on GradualBlur */
+@keyframes gradual-blur-rotate {
+    0% { transform: rotate(0deg) scale(1); }
+    100% { transform: rotate(360deg) scale(1); }
+}
+
+.animate-gradual-blur {
+    animation: gradual-blur-rotate 12s linear infinite;
+}
+
+/* Subtle shimmer on hover (mirror-like) */
+@keyframes shimmer {
+    0% { transform: translateX(-100%); opacity: 0; }
+    50% { opacity: 0.35; }
+    100% { transform: translateX(100%); opacity: 0; }
+}
+
+.hover-shimmer {
+    position: relative;
+    overflow: hidden; /* keep effect inside the button */
+    color: #ffffff; /* ensure text stays white */
+}
+.hover-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.45) 50%, transparent 70%);
+    transform: translateX(-120%);
+    pointer-events: none;
+    z-index: 0; /* stay behind text */
+}
+.hover-shimmer:hover::after {
+    animation: shimmer 900ms ease;
 }

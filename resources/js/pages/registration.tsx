@@ -44,6 +44,28 @@ import { Link } from "@inertiajs/react"
 import { apiCall } from "@/api"
 
 export default function Registration() {
+    // Basic API data types (minimal, only fields we actually read)
+    type SexLang = {
+        Language: string
+        HeaderText: string
+        MySex_Male: string
+        MySex_Female: string
+        MySex_Trans: string
+        MySex_Bi: string
+        SearchText: string
+        MySearch_Male: string
+        MySearch_Female: string
+        MySearch_Trans: string
+        MySearch_Bi: string
+    }
+    type LanguageItem = { ISO_Code?: string; Language: string; InUnicode: string }
+    type Activity = {
+        Activity_ID: number
+        Activity_Type: number
+        Activity_EN: string
+        Activity_FR: string
+        Activity_SP: string
+    }
     const [currentStep, setCurrentStep] = useState(0)
     const [completedSteps, setCompletedSteps] = useState<number[]>([])
     const [errors, setErrors] = useState<Record<string, string>>({})
@@ -85,10 +107,10 @@ export default function Registration() {
     const step = ranges.length > 1 ? ranges[1] - ranges[0] : 1;
 
     // State for Gender & Preferences
-    const [sexData, setSexData] = useState([]);
-    const [language, setLanguage] = useState("English"); // Default language
-    const [mySex, setMySex] = useState("");
-    const [searchSex, setSearchSex] = useState([]);
+    const [sexData, setSexData] = useState<SexLang[]>([]);
+    const [language, setLanguage] = useState<string>("English"); // Default language
+    const [mySex, setMySex] = useState<string>("");
+    const [searchSex, setSearchSex] = useState<string[]>([]);
 
     useEffect(() => {
         fetch("https://go-imago.dev.codebihar.com/api/sex")
@@ -132,7 +154,7 @@ export default function Registration() {
 
     // State for Languages
     const [languages, setLanguages] = useState<string[]>([])
-    const [languagesList, setLanguagesList] = useState([]);
+    const [languagesList, setLanguagesList] = useState<LanguageItem[]>([]);
 
     // Fetch languages from API
     useEffect(() => {
@@ -145,7 +167,7 @@ export default function Registration() {
             .catch((err) => console.error("Error fetching languages:", err));
     }, []);
 
-    const handleLanguageChange = (lang) => {
+    const handleLanguageChange = (lang: string) => {
         setLanguages((prev) =>
             prev.includes(lang)
                 ? prev.filter((l) => l !== lang)
@@ -155,10 +177,10 @@ export default function Registration() {
 
 
     // State for Physical Attributes
-    const [myWeight, setMyWeight] = useState("");
-    const [searchWeight, setSearchWeight] = useState("");
-    const [myHeight, setMyHeight] = useState("");
-    const [searchHeight, setSearchHeight] = useState("");
+    const [myWeight, setMyWeight] = useState<string>("");
+    const [searchWeight, setSearchWeight] = useState<string[]>([]);
+    const [myHeight, setMyHeight] = useState<string>("");
+    const [searchHeight, setSearchHeight] = useState<string[]>([]);
 
     const weightOptions = ["Slim", "Proportional", "Athletic", "Slight excess weight"];
     const heightOptions = [
@@ -167,9 +189,13 @@ export default function Registration() {
         { value: "Tall", label: "Tall (over 182 cm)" },
     ];
 
-    const toggleValue = (arr, setArr, value) => {
+    const toggleValue = <T,>(
+        arr: T[],
+        setArr: React.Dispatch<React.SetStateAction<T[]>>,
+        value: T
+    ) => {
         if (arr.includes(value)) {
-            setArr(arr.filter((v) => v !== value));
+            setArr(arr.filter((v: T) => v !== value));
         } else {
             setArr([...arr, value]);
         }
@@ -183,12 +209,12 @@ export default function Registration() {
     const [theyHaveKid, setTheyHaveKid] = useState(false)
 
     // State for Social Preferences
-    const [mySmoking, setMySmoking] = useState("");
-    const [searchSmoking, setSearchSmoking] = useState([]);
+    const [mySmoking, setMySmoking] = useState<string>("");
+    const [searchSmoking, setSearchSmoking] = useState<string[]>([]);
     const [smokingDealBreaker, setSmokingDealBreaker] = useState(false);
 
-    const [myDrinking, setMyDrinking] = useState("");
-    const [searchDrinking, setSearchDrinking] = useState([]);
+    const [myDrinking, setMyDrinking] = useState<string>("");
+    const [searchDrinking, setSearchDrinking] = useState<string[]>([]);
     const [drinkingDealBreaker, setDrinkingDealBreaker] = useState(false);
 
     const socialData = {
@@ -241,13 +267,13 @@ export default function Registration() {
     };
 
     // ≡ƒö╣ Single select handler
-    const handleSingleSelect = (key, value) => {
+    const handleSingleSelect = (key: "MySmoking" | "MyDrinking", value: string) => {
         if (key === "MySmoking") setMySmoking(value);
         if (key === "MyDrinking") setMyDrinking(value);
     };
 
     // ≡ƒö╣ Multi select handler
-    const handleMultiSelect = (key, value) => {
+    const handleMultiSelect = (key: "SearchSmoking" | "SearchDrinking", value: string) => {
         if (key === "SearchSmoking") {
             setSearchSmoking((prev) =>
                 prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]
@@ -261,9 +287,9 @@ export default function Registration() {
     };
     // State for Work Information
     const [myWork, setMyWork] = useState("");
-    const [workShift, setWorkShift] = useState("");
-    const [searchWork, setSearchWork] = useState("");
-    const [searchWorkShift, setSearchWorkShift] = useState("");
+    const [workShift, setWorkShift] = useState<string[]>([]);
+    const [searchWork, setSearchWork] = useState<string[]>([]);
+    const [searchWorkShift, setSearchWorkShift] = useState<string[]>([]);
     const workData = {
         Header: "Work",
         BckColor: "Beige",
@@ -302,11 +328,11 @@ export default function Registration() {
         },
     };
     // State for Activities
-    const [activities, setActivities] = useState([]);
-    const [myActivity, setMyActivity] = useState([]);
-    const [searchActivity, setSearchActivity] = useState([]);
-    const [selectedLanguage, setSelectedLanguage] = useState("EN");
-    const getActivityLabel = (activity) => {
+    const [activities, setActivities] = useState<Activity[]>([]);
+    const [myActivity, setMyActivity] = useState<string[]>([]);
+    const [searchActivity, setSearchActivity] = useState<string[]>([]);
+    const [selectedLanguage, setSelectedLanguage] = useState<"EN" | "FR" | "SP">("EN");
+    const getActivityLabel = (activity: Activity) => {
         switch (selectedLanguage) {
             case "FR":
                 return activity.Activity_FR;
@@ -432,7 +458,7 @@ export default function Registration() {
 
     const nextStep = () => {
         if (currentStep < steps.length - 1) {
-            setCompletedSteps([...completedSteps, currentStep])
+            setCompletedSteps((prev) => Array.from(new Set([...prev, currentStep])))
             setCurrentStep(currentStep + 1)
         }
     }
@@ -495,8 +521,10 @@ export default function Registration() {
             }
             case 2: {
                 // Gender preferences
-                if (mySex === '') newErrors.mySex = 'Please select your gender'
-                if (searchSex === '') newErrors.searchSex = 'Please select who you are looking for'
+                if (!mySex) newErrors.mySex = 'Please select your gender'
+                if (!Array.isArray(searchSex) || searchSex.length === 0) {
+                    newErrors.searchSex = 'Please select who you are looking for'
+                }
                 break
             }
             case 3: {
@@ -634,7 +662,7 @@ export default function Registration() {
             search_radius: selectedRange,
 
             my_sex: mySex === '' ? null : mySex,
-            search_sex: searchSex === '' ? null : searchSex,
+            search_sex: searchSex.length === 0 ? null : searchSex,
 
             year_of_birth: yearOfBirth === "" ? null : yearOfBirth,
             minAge: minAge,
@@ -660,14 +688,14 @@ export default function Registration() {
             search_drinking: searchDrinking,
             drinking_deal_breaker: drinkingDealBreaker,
 
-            my_work: myWork.length === 0 ? null : myWork,
+            my_work: myWork === "" ? null : myWork,
             work_shift: workShift.length === 0 ? null : workShift,
             search_work: searchWork.length === 0 ? null : searchWork,
             search_work_shift: searchWorkShift.length === 0 ? null : searchWorkShift,
 
 
-            my_activity: myActivity || null,
-            search_activity: searchActivity || null,
+            my_activity: myActivity.length === 0 ? null : myActivity,
+            search_activity: searchActivity.length === 0 ? null : searchActivity,
 
             photos: photos.map(p => p.MediaLink),
         }
@@ -866,7 +894,7 @@ export default function Registration() {
                             <Label className="text-gray-700">{locationConfig.Range_Header}</Label>
 
                             {/* Slider row */}
-                            <div className="mt-3 flex items-center gap-4">bb
+                            <div className="mt-3 flex items-center gap-4">
                                 <input
                                     type="range"
                                     min={min}
@@ -1142,7 +1170,7 @@ export default function Registration() {
                                 )}
 
                                 <div className="mt-2 grid grid-cols-2 gap-2">
-                                    {languagesList.map((lang, index) => (
+                                    {languagesList.map((lang: LanguageItem, index: number) => (
                                         <div
                                             key={`${lang.ISO_Code || lang.Language}-${index}`}
                                             className="relative"
@@ -1419,7 +1447,7 @@ export default function Registration() {
                                     <option value="" disabled>
                                         Select an option
                                     </option>
-                                    {socialData.Social.MySmoking.Option.map((opt, i) => (
+                                    {socialData.Social.MySmoking.Option.map((opt: any, i: number) => (
                                         <option key={i} value={opt.Desc}>
                                             {opt.Desc}
                                         </option>
@@ -1436,7 +1464,7 @@ export default function Registration() {
                                     {socialData.Social.SearchSmoking.Header}
                                 </h3>
                                 <div className="space-y-2">
-                                    {socialData.Social.SearchSmoking.Option.map((opt, i) => {
+                                    {socialData.Social.SearchSmoking.Option.map((opt: any, i: number) => {
                                         const selected = searchSmoking.includes(opt.Desc)
                                         return (
                                             <label key={i} className="flex items-center space-x-2 text-black">
@@ -1475,7 +1503,7 @@ export default function Registration() {
                                     <option value="" disabled>
                                         Select an option
                                     </option>
-                                    {socialData.Social.MyDrinking.Option.map((opt, i) => (
+                                    {socialData.Social.MyDrinking.Option.map((opt: any, i: number) => (
                                         <option key={i} value={opt.Desc}>
                                             {opt.Desc}
                                         </option>
@@ -1492,7 +1520,7 @@ export default function Registration() {
                                     {socialData.Social.SearchDrinking.Header}
                                 </h3>
                                 <div className="space-y-2">
-                                    {socialData.Social.SearchDrinking.Option.map((opt, i) => {
+                                    {socialData.Social.SearchDrinking.Option.map((opt: any, i: number) => {
                                         const selected = searchDrinking.includes(opt.Desc)
                                         return (
                                             <label key={i} className="flex items-center space-x-2 text-black">
@@ -1689,7 +1717,7 @@ export default function Registration() {
                             <Label className="font-semibold text-gray-800">Choose Language:</Label>
                             <select
                                 value={selectedLanguage}
-                                onChange={(e) => setSelectedLanguage(e.target.value)}
+                                onChange={(e) => setSelectedLanguage(e.target.value as "EN" | "FR" | "SP")}
                                 className="rounded-md border-gray-300 text-gray-700"
                             >
                                 <option value="EN">English</option>

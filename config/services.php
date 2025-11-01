@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // Imago external API configuration
+    'imago' => [
+        'base_url' => env('IMAGO_BASE_URL', 'https://imago.pcscloud.net'),
+        'api_key' => env('IMAGO_API_KEY'),
+    ],
+
 ];
