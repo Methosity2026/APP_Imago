@@ -14,6 +14,7 @@ Route::middleware(['imagoauth'])->group(function () {
     Route::get('/matches/{matchId}', [FrontendController::class, "viewMatch"])->name('matches.view');
     Route::get('/account', [FrontendController::class, "getAccount"])->name('account');
     Route::get('/chatrooms', [FrontendController::class, "getChatrooms"])->name('chatrooms');
+    Route::get('/chat/{roomHash}', [FrontendController::class, "getChatRoom"])->name('chat.room');
     Route::get('/notifications', [FrontendController::class, "getNotifications"])->name('notifications');
     Route::get('/questionnaire', [FrontendController::class, "getQuestionnaire"])->name('questionnaire.list');
     Route::get('/questionnaire/{category}', [FrontendController::class, "getQuestions"])->name('questionnaire.questions');

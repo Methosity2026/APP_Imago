@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\MatchController;
+use App\Http\Controllers\ChatApiController;
 
 /*
 |--------------------------------------------------------------------------
@@ -16,6 +17,18 @@ use App\Http\Controllers\Api\MatchController;
 
 // For now, we keep this route open; later we can protect with auth:sanctum
 Route::post('/matches', [MatchController::class, 'index']);
+
+// Chat API endpoints
+Route::prefix('chat')->group(function () {
+    Route::post('/rooms', [ChatApiController::class, 'createRoom']);
+    Route::get('/rooms', [ChatApiController::class, 'listRooms']);
+    Route::get('/messages', [ChatApiController::class, 'listMessages']);
+    Route::post('/messages', [ChatApiController::class, 'sendMessage']);
+    Route::post('/reset-counter', [ChatApiController::class, 'resetChatCounter']);
+    Route::post('/rooms/{room}/suspend', [ChatApiController::class, 'suspendRoom']);
+    Route::post('/rooms/{room}/unsuspend', [ChatApiController::class, 'unsuspendRoom']);
+    Route::delete('/rooms/{room}', [ChatApiController::class, 'deleteRoom']);
+});
 
 
 

@@ -42,6 +42,7 @@ class ChatApiController extends Controller
 
         $chatMessage = new ChatMessage();
         $chatMessage->room = $room->room;
+        $chatMessage->room_hash = $room->hash;
         $chatMessage->uuid = $request->get('uuid');
         $chatMessage->sender = $room->username;
         $chatMessage->message = $request->message;
@@ -52,7 +53,7 @@ class ChatApiController extends Controller
         $post_fields = [
             'key' => env('PIEHOST_KEY'),
             'secret' => env('PIEHOST_SECRET'),
-            'roomId' => $room->room,
+            'roomId' => $room->hash,
             'message' => [
                 'event' => 'new_message',
                 'data' => [
@@ -71,9 +72,11 @@ class ChatApiController extends Controller
             CURLOPT_HTTPHEADER => [
                 'Content-Type: application/json',
             ],
+            CURLOPT_SSL_VERIFYPEER => false,
         ]);
 
         $response = curl_exec($curl);
+        $httpCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
         curl_close($curl);
 
         if ($room) {
@@ -81,7 +84,36 @@ class ChatApiController extends Controller
             $room->save();
         }
 
-        return $response;
+        // Always return success if message saved to DB
+        return response()->json([
+            'success' => true,
+            'message' => $chatMessage,
+            'debug_socket' => [
+                'code' => $httpCode,
+                'response' => $response
+            ]
+        ], 200);
+    }
+
+    public function listMessages(Request $request)
+    {
+        $hash = $request->query('hash');
+
+        if (empty($hash)) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Missing hash parameter',
+            ], 422);
+        }
+
+        $messages = ChatMessage::where('room_hash', $hash)
+            ->orderBy('created_at')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'messages' => $messages,
+        ]);
     }
 
     /**

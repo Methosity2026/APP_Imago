@@ -41,6 +41,12 @@ class FrontendController extends Controller
         return Inertia::render('chatrooms');
     }
 
+    public function getChatRoom($roomHash){
+        return Inertia::render('chat-room', [
+            'roomHash' => $roomHash
+        ]);
+    }
+
     public function getNotifications(){
         return Inertia::render('notifications');
     }

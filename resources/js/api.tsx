@@ -7,7 +7,8 @@ export async function apiCall(method: any, path: any, payload: any){
 
     return new Promise((resolve, reject)=>{
 
-    let data = JSON.stringify(payload);
+    const isGet = typeof method === "string" && method.toLowerCase() === "get";
+    let data = isGet ? undefined : JSON.stringify(payload ?? {});
 
     let config = {
         method: method,
@@ -17,6 +18,7 @@ export async function apiCall(method: any, path: any, payload: any){
             'AUTH': 'A9F3X2G7L5Q8W1D6Z',
             'Content-Type': 'application/json',
         },
+        params: isGet ? payload : undefined,
         data: data,
     };
 

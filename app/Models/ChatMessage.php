@@ -8,6 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 class ChatMessage extends Model
 {
     use HasFactory;
-        protected $fillable = ['sender', 'message'];
-
+    
+    protected $fillable = ['room', 'room_hash', 'uuid', 'sender', 'message'];
 }
