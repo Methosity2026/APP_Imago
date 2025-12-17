@@ -14,6 +14,7 @@ export interface MatchCardProps {
     isFavorite: boolean
     compatibilityScore: number | null
     distance?: { value: number | null; measure: string | null; color: string | null }
+    talktoMbrId?: number | null
     onFavorite?: (id: number) => void
 }
 
@@ -27,15 +28,20 @@ export default function MatchCard({
     isFavorite,
     compatibilityScore,
     distance,
+    talktoMbrId,
     onFavorite,
 }: MatchCardProps) {
     const place = homeTown || "Earth"
     const dist = distance?.value != null && distance?.measure ? ` • ${distance.value} ${distance.measure}` : ""
     const img = avatar ?? "/placeholder-user.jpg"
+    const talktoAlias = alias ?? ""
+    const href = talktoMbrId
+        ? `/matches/${id}?talktoMbrId=${encodeURIComponent(String(talktoMbrId))}&talktoAlias=${encodeURIComponent(talktoAlias)}`
+        : `/matches/${id}`
 
     return (
         <div className="rounded-lg border border-gray-100 bg-white p-4 shadow-sm transition-shadow hover:shadow-md dark:border-gray-800 dark:bg-gray-950">
-            <Link href={`/matches/${id}`} className="block">
+            <Link href={href} className="block">
                 <div className="flex gap-4">
                     <div className="relative flex-shrink-0">
                         <img

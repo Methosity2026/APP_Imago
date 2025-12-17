@@ -42,6 +42,13 @@ Route::prefix("/api")->group(function () {
     Route::get('/registration', [ApiController::class, "getRegistration"]);
     Route::get('/sex', [ApiController::class, "getSex"]);
     Route::get('/questions', [ApiController::class, "getQuestions"]);
+    
+    // Imago Chat API integration (requires auth cookies)
+    Route::post('/chat-list', [ApiController::class, "getChatList"]);
+    Route::post('/chat-request', [ApiController::class, "requestChat"]);
+    Route::put('/chat-accept', [ApiController::class, "acceptChat"]);
+    Route::put('/chat-suspend', [ApiController::class, "suspendChat"]);
+    Route::put('/chat-reactivate', [ApiController::class, "reactivateChat"]);
 });
 
 require __DIR__.'/settings.php';

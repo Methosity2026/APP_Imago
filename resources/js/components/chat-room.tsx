@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { ArrowLeft, Send } from "lucide-react"
+import { ArrowLeft, Send, Smile } from "lucide-react"
 import { Link } from "@inertiajs/react"
 import { apiCall } from "@/api"
 import { ClipLoader } from "react-spinners"
+// @ts-expect-error piesocket-js has no type definitions
+import PieSocket from "piesocket-js"
+import EmojiPicker, { type EmojiClickData } from "emoji-picker-react"
 
 interface ChatMessage {
   id?: number
@@ -37,18 +40,105 @@ export function ChatRoom({ roomHash, currentUsername }: ChatRoomProps) {
   const [newMessage, setNewMessage] = useState("")
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
-  const [socket, setSocket] = useState<WebSocket | null>(null)
+  const [connected, setConnected] = useState(false)
+  const [members, setMembers] = useState<string[]>([])
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const currentUser = currentUsername || "testuser"
+  const piesocketRef = useRef<PieSocket | null>(null)
+  const channelRef = useRef<unknown>(null)
 
   useEffect(() => {
     fetchRoom()
-    return () => socket?.close()
   }, [roomHash])
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
   }, [messages])
+
+  useEffect(() => {
+    if (!room?.hash) return
+
+    const apiKey: string | undefined = import.meta.env.VITE_PIESOCKET_KEY
+    if (!apiKey) {
+      console.error("Missing VITE_PIESOCKET_KEY; realtime presence/messages will be disabled.")
+      setConnected(false)
+      setMembers([])
+      return
+    }
+
+    let cancelled = false
+    setConnected(false)
+    setMembers([])
+
+    const piesocket = new PieSocket({
+      clusterId: "s14454.nyc1",
+      apiKey,
+      notifySelf: true,
+      userId: String(currentUser),
+      presence: true,
+    })
+
+    piesocketRef.current = piesocket
+
+    const subscribeToRoom = async () => {
+      try {
+        // IMPORTANT: subscribe to room.hash to match backend publish (roomId = $room->hash)
+        const ch = await piesocket.subscribe(room.hash)
+        if (cancelled) return
+
+        channelRef.current = ch
+        setConnected(true)
+
+        const updateMembersFromPresencePayload = (payload: unknown) => {
+          const membersPayload = (payload as { members?: Array<{ user?: string }> })?.members
+          if (!Array.isArray(membersPayload)) return
+          const next = Array.from(new Set(membersPayload.map((m) => m?.user).filter(Boolean) as string[]))
+          setMembers(next)
+        }
+
+        // Presence events
+        ch.listen("system:member_joined", updateMembersFromPresencePayload)
+        ch.listen("system:member_left", updateMembersFromPresencePayload)
+
+        // Chat messages
+        ch.listen("new_message", (payload: unknown) => {
+          const data = (payload as { data?: unknown })?.data ?? payload
+          const msg = data as { uuid?: string; id?: string; sender?: string; message?: string } | null
+          if (!msg) return
+
+          const uuid = msg.uuid ?? msg.id
+          const sender = msg.sender ?? "Unknown"
+          const message = msg.message ?? ""
+          if (!message) return
+
+          setMessages((prev) => {
+            if (uuid && prev.some((m) => m.uuid === uuid)) return prev
+            return [...prev, { uuid, sender, message, created_at: new Date().toISOString() }]
+          })
+        })
+      } catch (err) {
+        console.error("Failed to subscribe to PieSocket room", err)
+        setConnected(false)
+      }
+    }
+
+    void subscribeToRoom()
+
+    return () => {
+      cancelled = true
+      channelRef.current = null
+      piesocketRef.current = null
+      setConnected(false)
+      setMembers([])
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        ;(piesocket as any)?.disconnect?.()
+      } catch {
+        // ignore
+      }
+    }
+  }, [room?.hash, currentUser])
 
   async function fetchRoom() {
     setLoading(true)
@@ -60,7 +150,6 @@ export function ChatRoom({ roomHash, currentUsername }: ChatRoomProps) {
       if (found) {
         setRoom(found)
         await fetchMessages(found.hash)
-        initializeSocket(found)
       } else {
         console.error("Room not found")
       }
@@ -86,59 +175,32 @@ export function ChatRoom({ roomHash, currentUsername }: ChatRoomProps) {
     }
   }
 
-  function initializeSocket(roomData: Room) {
-    // Use hash for channel ID to match backend and avoid encoding issues
-    const wsUrl = `wss://s14454.nyc1.piesocket.com/v3/${roomData.hash}?api_key=${
-      import.meta.env.VITE_PIESOCKET_KEY || "bpxCB4HHe37Y0ZzW4HH"
-    }`
-
-    try {
-      const ws = new WebSocket(wsUrl)
-      ws.onopen = () => {
-        console.log("Connected to chat")
-        setSocket(ws)
-      }
-      ws.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data)
-          if (data.event === "new_message" && data.data) {
-            setMessages((prev) => [
-              ...prev,
-              { uuid: data.data.uuid, sender: data.data.sender, message: data.data.message, created_at: new Date().toISOString() },
-            ])
-          }
-        } catch (err) {
-          console.error("Error parsing message", err)
-        }
-      }
-      ws.onerror = (error) => console.error("WebSocket error", error)
-      ws.onclose = () => {
-        console.log("Disconnected from chat")
-        setSocket(null)
-      }
-      setSocket(ws)
-    } catch (err) {
-      console.error("Failed to initialize socket", err)
-      // Socket connection failed, but messages can still be sent via API
-    }
-  }
-
   async function sendMessage(e: React.FormEvent) {
     e.preventDefault()
     if (!newMessage.trim() || !room || sending) return
 
     setSending(true)
-    const messageUuid = `msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+    const messageUuid =
+      typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `msg-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    const optimistic: ChatMessage = { uuid: messageUuid, sender: currentUser, message: newMessage, created_at: new Date().toISOString() }
     try {
-      await apiCall("post", "/chat/messages", { hash: room.hash, message: newMessage, uuid: messageUuid })
-      setMessages((prev) => [...prev, { uuid: messageUuid, sender: currentUser, message: newMessage, created_at: new Date().toISOString() }])
+      // Optimistic UI update (feels instant). SDK events will be deduped by uuid.
+      setMessages((prev) => [...prev, optimistic])
       setNewMessage("")
+      setShowEmojiPicker(false)
+
+      await apiCall("post", "/chat/messages", { hash: room.hash, message: newMessage, uuid: messageUuid, sender: currentUser })
     } catch (err) {
       console.error("Failed to send message", err)
+      setMessages((prev) => prev.filter((m) => m.uuid !== messageUuid))
       alert("Failed to send message. Please try again.")
     } finally {
       setSending(false)
     }
+  }
+
+  const handleEmojiClick = (emojiData: EmojiClickData) => {
+    setNewMessage((prev) => `${prev}${emojiData.emoji}`)
   }
 
   if (loading) {
@@ -180,9 +242,18 @@ export function ChatRoom({ roomHash, currentUsername }: ChatRoomProps) {
           </Avatar>
           <div className="flex-1">
             <h2 className="font-semibold text-white">{room.room}</h2>
-            <p className="text-sm text-gray-400">@{room.username}</p>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-gray-400">
+              <span>@{room.username}</span>
+              <span className="text-gray-600">•</span>
+              <span>Online: {members.length}</span>
+              {members.length > 0 && (
+                <span className="max-w-[55vw] truncate text-gray-500 sm:max-w-[32rem]">
+                  {members.join(", ")}
+                </span>
+              )}
+            </div>
           </div>
-          {socket && <div className="h-2 w-2 rounded-full bg-green-500" title="Connected" />}
+          {connected && <div className="h-2 w-2 rounded-full bg-green-500" title="Connected" />}
         </div>
       </div>
 
@@ -224,14 +295,27 @@ export function ChatRoom({ roomHash, currentUsername }: ChatRoomProps) {
       </div>
 
       {/* input */}
-      <div className="border-t border-gray-800 bg-[#1f2937] p-4">
+      <div className="relative border-t border-gray-800 bg-[#1f2937] p-4">
         <form onSubmit={sendMessage} className="mx-auto max-w-3xl">
           <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="shrink-0 text-gray-400 hover:text-white hover:bg-gray-700"
+              onClick={() => setShowEmojiPicker((prev) => !prev)}
+              aria-label="Open emoji picker"
+            >
+              <Smile className="h-5 w-5" />
+            </Button>
             <Input
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
               placeholder="Type a message..."
               disabled={sending}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setShowEmojiPicker(false)
+              }}
               className="flex-1 bg-gray-800 border-gray-700 text-white placeholder:text-gray-500 focus-visible:ring-gray-600"
             />
             <Button type="submit" disabled={sending || !newMessage.trim()} className="bg-blue-600 hover:bg-blue-700 text-white">
@@ -239,6 +323,12 @@ export function ChatRoom({ roomHash, currentUsername }: ChatRoomProps) {
             </Button>
           </div>
         </form>
+
+        {showEmojiPicker && (
+          <div className="absolute bottom-[calc(100%+12px)] left-4 z-50">
+            <EmojiPicker theme={"dark" as any} onEmojiClick={handleEmojiClick} />
+          </div>
+        )}
       </div>
     </div>
   )

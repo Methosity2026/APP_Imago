@@ -9,10 +9,18 @@ interface PageProps {
 
 export default function ChatRoomPage() {
   const { roomHash } = usePage<PageProps>().props
-  const currentUsername = document.cookie
-    .split("; ")
-    .find((row) => row.startsWith("aid="))
-    ?.split("=")[1] || "Guest"
+  
+  // Better username detection with multiple fallbacks
+  const getCookie = (name: string) => {
+    return document.cookie
+      .split("; ")
+      .find((row) => row.startsWith(`${name}=`))
+      ?.split("=")[1]
+  }
+  
+  const currentUsername = getCookie("aalias") || `User_${getCookie("aid") || "Guest"}`
+  
+  console.log("Chat Room - Current Username:", currentUsername, "Cookies:", document.cookie)
 
   return (
     <MainLayout>

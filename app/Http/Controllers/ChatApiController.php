@@ -33,18 +33,20 @@ class ChatApiController extends Controller
         $request->validate([
             'hash' => 'required',
             'message' => 'required|string',
+            'sender' => 'nullable|string',
         ]);
 
         $room = Room::where('hash', $request->hash)->firstOrFail();
 
         $message = $request->message;
-        $sender = $room->username;
+        // Use provided sender, fallback to room username if not provided
+        $sender = $request->get('sender', $room->username);
 
         $chatMessage = new ChatMessage();
         $chatMessage->room = $room->room;
         $chatMessage->room_hash = $room->hash;
         $chatMessage->uuid = $request->get('uuid');
-        $chatMessage->sender = $room->username;
+        $chatMessage->sender = $sender;
         $chatMessage->message = $request->message;
         $chatMessage->save();
 
@@ -77,7 +79,7 @@ class ChatApiController extends Controller
 
         $response = curl_exec($curl);
         $httpCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
-        curl_close($curl);
+        ($curl);
 
         if ($room) {
             $room->message_count++;
@@ -85,15 +87,15 @@ class ChatApiController extends Controller
         }
 
         // Always return success if message saved to DB
-        return response()->json([
-            'success' => true,
-            'message' => $chatMessage,
+            return response()->json([
+                'success' => true,
+                'message' => $chatMessage,
             'debug_socket' => [
                 'code' => $httpCode,
                 'response' => $response
             ]
-        ], 200);
-    }
+            ], 200);
+        }
 
     public function listMessages(Request $request)
     {

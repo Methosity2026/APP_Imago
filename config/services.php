@@ -37,8 +37,13 @@ return [
 
     // Imago external API configuration
     'imago' => [
-        'base_url' => env('IMAGO_BASE_URL', 'https://imago.pcscloud.net'),
-        'api_key' => env('IMAGO_API_KEY'),
+        // Keep these names aligned with CurlHelper + .env
+        // Support both env naming conventions used across the app
+        'base_url' => env('IMAGO_API_BASE', env('IMAGO_BASE_URL', 'https://imago.pcscloud.net')),
+        // `api_key` is used by MatchController (AUTH header value)
+        'api_key' => env('IMAGO_API_KEY', env('IMAGO_AUTH_HEADER')),
+        // `auth_header` is used by CurlHelper (AUTH header value)
+        'auth_header' => env('IMAGO_AUTH_HEADER', env('IMAGO_API_KEY')),
     ],
 
 ];

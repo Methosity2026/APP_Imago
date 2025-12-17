@@ -9,8 +9,8 @@ class FrontendController extends Controller
 {
     
     public function logout(){
-        setcookie("atoken", "", 1);
-        setcookie("aid", "", 1);
+        setcookie("atoken", "", 1, "/");
+        setcookie("aid", "", 1, "/");
         return redirect("/");
     }
 

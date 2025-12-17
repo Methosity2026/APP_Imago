@@ -1,29 +1,32 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Search, MessageCircle } from "lucide-react"
+import { Search, MessageCircle, Check, Clock } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Link } from "@inertiajs/react"
 import { apiCall } from "@/api"
 import { ClipLoader } from "react-spinners"
 
-interface Room {
-    id: number
-    room: string
-    username: string
-    owner: string
-    message_count: number
-    hash: string
-    primary_chat_color?: string
-    secondary_chat_color?: string
-    created_at: string
-    updated_at: string
+// Imago Chat API room structure
+interface ImagoChatRoom {
+    ChatOwner: boolean
+    Room_Name: string
+    MBR_ID: number
+    Guess: number
+    GuessName: string
+    JoinHash: string
+    Status_Code: number
+    Status_ChangedBy: number
+    Status_Date: string
+    PieHostID: number
 }
 
 export function ChatroomListSimple() {
-    const [rooms, setRooms] = useState<Room[]>([])
+    const [rooms, setRooms] = useState<ImagoChatRoom[]>([])
     const [loading, setLoading] = useState(true)
     const [searchQuery, setSearchQuery] = useState("")
+    const [accepting, setAccepting] = useState<string | null>(null)
 
     useEffect(() => {
         fetchRooms()
@@ -32,35 +35,47 @@ export function ChatroomListSimple() {
     async function fetchRooms() {
         setLoading(true)
         try {
-            const response: any = await apiCall('get', '/chat/rooms', {})
-            const data = response?.data?.data || response?.data || []
-            setRooms(Array.isArray(data) ? data : [])
+            // Fetch from Imago Chat API
+            const response: any = await apiCall('post', '/chat-list', {})
+            const data = response?.data || {}
+            const chatRooms = data?.ChatRoom || []
+            setRooms(Array.isArray(chatRooms) ? chatRooms : [])
         } catch (err) {
-            console.error('Failed to fetch chat rooms', err)
+            console.error('Failed to fetch chat rooms from Imago API', err)
             setRooms([])
         } finally {
             setLoading(false)
         }
     }
 
+    async function acceptInvitation(roomName: string) {
+        setAccepting(roomName)
+        try {
+            await apiCall('put', '/chat-accept', { room_name: roomName })
+            // Refresh room list to show updated status
+            await fetchRooms()
+        } catch (err) {
+            console.error('Failed to accept invitation', err)
+            alert('Failed to accept invitation. Please try again.')
+        } finally {
+            setAccepting(null)
+        }
+    }
+
     const filteredRooms = rooms.filter((room) =>
-        room.room.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        room.username.toLowerCase().includes(searchQuery.toLowerCase())
+        room.Room_Name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        room.GuessName.toLowerCase().includes(searchQuery.toLowerCase())
     )
 
-    const formatTimestamp = (dateString: string) => {
-        const date = new Date(dateString)
-        const now = new Date()
-        const diffMs = now.getTime() - date.getTime()
-        const diffMins = Math.floor(diffMs / 60000)
-        const diffHours = Math.floor(diffMs / 3600000)
-        const diffDays = Math.floor(diffMs / 86400000)
-
-        if (diffMins < 1) return 'Just now'
-        if (diffMins < 60) return `${diffMins} min ago`
-        if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`
-        if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`
-        return date.toLocaleDateString()
+    const getStatusBadge = (statusCode: number) => {
+        switch (statusCode) {
+            case 1: return { label: 'Pending', color: 'bg-yellow-500' }
+            case 2: return { label: 'Waiting', color: 'bg-blue-500' }
+            case 10: return { label: 'Active', color: 'bg-green-500' }
+            case 20: return { label: 'Suspended', color: 'bg-gray-500' }
+            case 99: return { label: 'Deleted', color: 'bg-red-500' }
+            default: return { label: 'Unknown', color: 'bg-gray-400' }
+        }
     }
 
     return (
@@ -87,25 +102,28 @@ export function ChatroomListSimple() {
                 </div>
             ) : filteredRooms.length === 0 ? (
                 <div className="p-8 text-center text-gray-500">
-                    {searchQuery ? 'No rooms found matching your search.' : 'No chat rooms yet. Start a conversation!'}
+                    {searchQuery ? 'No rooms found matching your search.' : 'No chat rooms yet. Start a conversation from a match profile!'}
                 </div>
             ) : (
                 <div className="divide-y">
-                    {filteredRooms.map((room) => (
-                        <Link 
-                            key={room.id} 
-                            href={`/chat/${room.hash}`}
-                            className="block cursor-pointer p-4 transition-colors hover:bg-gray-50"
-                        >
-                            <div className="flex items-center gap-3">
-                                <div className="relative">
+                    {filteredRooms.map((room) => {
+                        const status = getStatusBadge(room.Status_Code)
+                        const canAccept = room.Status_Code === 1 // ForApproval status
+                        const canChat = room.Status_Code === 10 // Active status
+                        
+                        return (
+                            <div 
+                                key={room.JoinHash} 
+                                className="p-4 transition-colors hover:bg-gray-50"
+                            >
+                                <div className="flex items-center gap-3">
                                     <Avatar>
                                         <AvatarImage 
-                                            src={`https://avatar.iran.liara.run/public?username=${room.username}`} 
-                                            alt={room.username} 
+                                            src={`https://avatar.iran.liara.run/public?username=${room.GuessName}`} 
+                                            alt={room.GuessName} 
                                         />
                                         <AvatarFallback>
-                                            {room.username
+                                            {room.GuessName
                                                 .split(' ')
                                                 .map((n) => n[0])
                                                 .join('')
@@ -113,24 +131,55 @@ export function ChatroomListSimple() {
                                                 .slice(0, 2)}
                                         </AvatarFallback>
                                     </Avatar>
-                                </div>
 
-                                <div className="min-w-0 flex-1">
-                                    <div className="flex items-center justify-between">
-                                        <h3 className="truncate font-medium text-gray-900">{room.room}</h3>
-                                        <span className="text-xs text-gray-500">{formatTimestamp(room.updated_at)}</span>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-2">
+                                            <h3 className="truncate font-medium text-gray-900">{room.GuessName}</h3>
+                                            <Badge className={`${status.color} text-white text-xs`}>
+                                                {status.label}
+                                            </Badge>
+                                        </div>
+                                        <p className="truncate text-sm text-gray-600">
+                                            {room.ChatOwner ? 'You started this chat' : 'Invited you to chat'}
+                                        </p>
                                     </div>
-                                    <p className="truncate text-sm text-gray-600">@{room.username}</p>
-                                </div>
 
-                                {room.message_count > 0 && (
-                                    <Badge variant="default" className="bg-blue-600 hover:bg-blue-700">
-                                        {room.message_count}
-                                    </Badge>
-                                )}
+                                    {canAccept && (
+                                        <Button
+                                            size="sm"
+                                            onClick={() => acceptInvitation(room.Room_Name)}
+                                            disabled={accepting === room.Room_Name}
+                                            className="bg-green-600 hover:bg-green-700"
+                                        >
+                                            {accepting === room.Room_Name ? (
+                                                <ClipLoader size={14} color="#fff" />
+                                            ) : (
+                                                <>
+                                                    <Check className="h-4 w-4 mr-1" />
+                                                    Accept
+                                                </>
+                                            )}
+                                        </Button>
+                                    )}
+
+                                    {canChat && (
+                                        <Link href={`/chat/${room.JoinHash}`}>
+                                            <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
+                                                Open Chat
+                                            </Button>
+                                        </Link>
+                                    )}
+
+                                    {room.Status_Code === 2 && (
+                                        <div className="flex items-center gap-1 text-blue-600 text-sm">
+                                            <Clock className="h-4 w-4" />
+                                            <span>Waiting...</span>
+                                        </div>
+                                    )}
+                                </div>
                             </div>
-                        </Link>
-                    ))}
+                        )
+                    })}
                 </div>
             )}
         </div>

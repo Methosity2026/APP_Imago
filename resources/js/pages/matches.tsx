@@ -21,23 +21,37 @@ interface MatchItem {
     isFavorite: boolean
     compatibilityScore: number | null
     distance: { value: number | null; measure: string | null; color: string | null }
+    talktoMbrId?: number | null
 }
 
 export default function ListMatches() {
     const [loading, setLoading] = useState(true)
     const [matches, setMatches] = useState<MatchItem[]>([])
 
-    // Temporary test credentials provided by client for demo
-    const TEST_MBR_ID = 1
-    const TEST_MBR_TOKEN = "89f76b3c-07e7-4d78-986b-607b3484376a"
+    const getCookie = (name: string) => {
+        return document.cookie
+            .split("; ")
+            .find((row) => row.startsWith(`${name}=`))
+            ?.split("=")[1]
+    }
 
     async function getMatches(onlyFavorites = false) {
         setMatches([])
         setLoading(true)
         try {
+            const mbrIdRaw = getCookie("aid")
+            const token = getCookie("atoken")
+            const mbrId = mbrIdRaw ? Number(mbrIdRaw) : null
+
+            if (!mbrId || !token) {
+                // Not logged in (or cookies missing)
+                setMatches([])
+                return
+            }
+
             const response: any = await apiCall('post', '/matches', {
-                MBR_ID: TEST_MBR_ID,
-                MBR_TOKEN: TEST_MBR_TOKEN,
+                MBR_ID: mbrId,
+                MBR_TOKEN: token,
                 OnlyFavorite: onlyFavorites ? 1 : 0,
             })
             // Support both shapes: array at root OR { data: [...] }
@@ -104,6 +118,7 @@ export default function ListMatches() {
                                         isFavorite={m.isFavorite}
                                         compatibilityScore={m.compatibilityScore}
                                         distance={m.distance}
+                                        talktoMbrId={m.talktoMbrId ?? null}
                                         onFavorite={(id) => onToggleFavorite(id)}
                                     />
                                 ))}
@@ -132,6 +147,7 @@ export default function ListMatches() {
                                         isFavorite={m.isFavorite}
                                         compatibilityScore={m.compatibilityScore}
                                         distance={m.distance}
+                                        talktoMbrId={m.talktoMbrId ?? null}
                                         onFavorite={(id) => onToggleFavorite(id)}
                                     />
                                 ))}

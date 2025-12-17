@@ -9,6 +9,7 @@ use App\Http\Resources\MatchResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class MatchController extends Controller
 {
@@ -56,6 +57,22 @@ class MatchController extends Controller
         }
 
         $data = $response->json();
+
+        // Debug: log upstream keys to identify the correct member-id field for chat requests.
+        // Safe: do NOT log tokens; only log keys and a few numeric candidates.
+        if (config('app.debug') && is_array($data) && isset($data[0]) && is_array($data[0])) {
+            $first = $data[0];
+            $candidates = [];
+            foreach (['MBR_ID', 'Match_ID', 'Guess', 'Guest', 'Member_ID', 'MemberId', 'Profile_ID'] as $k) {
+                if (array_key_exists($k, $first)) {
+                    $candidates[$k] = $first[$k];
+                }
+            }
+            Log::info('Imago MemberMatches sample keys', [
+                'keys' => array_slice(array_keys($first), 0, 60),
+                'candidates' => $candidates,
+            ]);
+        }
 
         // Normalize using resource collection
         return response()->json(MatchResource::collection($data));

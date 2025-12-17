@@ -8,8 +8,43 @@ import { useEffect, useState } from "react"
 import { apiCall } from "@/api"
 import { ClipLoader } from "react-spinners"
 
-export default function MatchProfile({ matchId }) {
-    const [profile, setProfile] = useState(null);
+interface CriteriaDetailItem {
+    MatchLabel: string
+}
+
+interface MatchProfileData {
+    Avatar: string
+    _Alias: string
+    Age: number
+    Match_Criteria: string
+    Criteria_Title: string
+    Bio: string
+    Chat?: {
+        IntroDetails?: string
+    }
+    Criteria_Details: {
+        DISTANCE: CriteriaDetailItem
+        WORK: CriteriaDetailItem
+        DRINKING: CriteriaDetailItem
+        HASKIDS: CriteriaDetailItem
+        WANTKIDS: CriteriaDetailItem
+        HEIGHT: CriteriaDetailItem
+        WEIGHT: CriteriaDetailItem
+        Imago: CriteriaDetailItem
+        SMOKING: CriteriaDetailItem
+    }
+    Album: Array<{
+        MediLink?: string | null
+    }>
+}
+
+interface MatchProfilePageProps {
+    matchId: number
+}
+
+export default function MatchProfile({ matchId }: MatchProfilePageProps) {
+    const [profile, setProfile] = useState<MatchProfileData | null>(null);
+    const [requestingChat, setRequestingChat] = useState(false);
 
     useEffect(()=>{
         console.log(matchId);
@@ -17,9 +52,55 @@ export default function MatchProfile({ matchId }) {
     }, []);
 
     async function getProfile() {
-        const response: Object = await apiCall('get', `/match-profile?matchId=${matchId}`, {});
-        console.log(response.data);
-        setProfile(response.data);
+        const response: any = await apiCall('get', `/match-profile?matchId=${matchId}`, {});
+        console.log(response?.data);
+        setProfile(response?.data ?? null);
+    }
+
+    const getQueryParam = (key: string) => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            return params.get(key);
+        } catch {
+            return null;
+        }
+    };
+
+    async function handleSendChatRequest() {
+        const matchAlias = profile?._Alias ?? "Match";
+        
+        // Get current username from aalias cookie
+        const getCookie = (name: string) => {
+            const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+            return match ? match[2] : null;
+        };
+        const currentUsername = getCookie("aalias") || "User";
+
+        setRequestingChat(true);
+        try {
+            // Create a local chat room (System 1: simple hash-based rooms)
+            const res: any = await apiCall("post", "/chat/rooms", {
+                room: `Chat with ${matchAlias}`,
+                username: currentUsername,
+                primary_color: "#005c4b",
+                secondary_color: "#202c33"
+            });
+
+            const data = res?.data;
+            if (!data?.success || !data?.join_hash) {
+                console.error("Room creation failed:", data);
+                alert("Failed to create chat room. Please try again.");
+                return;
+            }
+
+            // Redirect directly to the chat room
+            window.location.href = `/chat/${data.join_hash}`;
+        } catch (e) {
+            console.error("Failed to create chat room", e);
+            alert("Failed to create chat room. Please try again.");
+        } finally {
+            setRequestingChat(false);
+        }
     }
 
     return (
@@ -137,9 +218,14 @@ export default function MatchProfile({ matchId }) {
 
                     {/* Fixed bottom button */}
                     <div className="sticky bottom-0 border-t bg-white p-4 dark:bg-gray-900">
-                        <Button size="lg" className="w-full bg-gray-800 dark:bg-gray-950 dark:text-white">
+                        <Button
+                            size="lg"
+                            className="w-full bg-gray-800 dark:bg-gray-950 dark:text-white"
+                            onClick={handleSendChatRequest}
+                            disabled={requestingChat}
+                        >
                             <MessageCircle className="mr-2 h-5 w-5" />
-                            Send Chat Request
+                            {requestingChat ? <ClipLoader size={16} color="#fff" /> : "Send Chat Request"}
                         </Button>
                     </div>
                 </div>
