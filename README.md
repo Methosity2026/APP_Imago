@@ -73,9 +73,20 @@ All commands should be run inside the `go-imago` project directory in a terminal
 7.  **Configure External API:**
     For security and flexibility, the credentials for the external Imago API are stored in the `.env` file. Add the following lines to the bottom of your `.env` file:
     ```env
+    # Imago External API (get from client)
     IMAGO_API_BASE=https://imago.pcscloud.net
-    IMAGO_AUTH_HEADER=A9F3X2G7L5Q8W1D6Z
+    IMAGO_AUTH_HEADER=your_imago_auth_header_here
+    
+    # PieSocket for real-time chat (get from https://www.piesocket.com/dashboard)
+    PIEHOST_KEY=your_piesocket_key_here
+    PIEHOST_SECRET=your_piesocket_secret_here
+    VITE_PIESOCKET_KEY=your_piesocket_key_here
+    
+    # Frontend API authentication (same as IMAGO_AUTH_HEADER)
+    VITE_IMAGO_AUTH_HEADER=your_imago_auth_header_here
     ```
+    
+    **Important:** The `VITE_` prefix is required for frontend environment variables. After updating `.env`, restart the Vite dev server (`npm run dev`).
 
 ### 3. Running the Development Servers
 

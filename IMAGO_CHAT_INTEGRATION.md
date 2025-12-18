@@ -181,14 +181,14 @@ async function suspendChat(roomName: string) {
 ## 🔧 Environment Variables Required
 
 ```env
-# Imago API (already configured)
+# Imago API (get from client)
 IMAGO_API_BASE=https://imago.pcscloud.net
-IMAGO_AUTH_HEADER=A9F3X2G7L5Q8W1D6Z
+IMAGO_AUTH_HEADER=your_imago_auth_header_here
 
-# PieSocket (already configured)
-PIEHOST_KEY=bpxCB4HHdvduVO6bmQ29I5tKgY0vyGMWRRgNtYx
-PIEHOST_SECRET=Y0ZWhAuFg1ngPYEpUIFwGNQxo6yHVKxG
-VITE_PIESOCKET_KEY=bpxCB4HHdvduVO6bmQ29I5tKgY0vyGMWRRgNtYx
+# PieSocket (get from https://www.piesocket.com/dashboard)
+PIEHOST_KEY=your_piesocket_key_here
+PIEHOST_SECRET=your_piesocket_secret_here
+VITE_PIESOCKET_KEY=your_piesocket_key_here
 
 # Database (SQLite for testing, MySQL for production)
 DB_CONNECTION=sqlite

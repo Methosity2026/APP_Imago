@@ -76,7 +76,7 @@ You can create a room via API or through the frontend:
 ```bash
 POST http://127.0.0.1:8000/api/chat/rooms
 Content-Type: application/json
-AUTH: A9F3X2G7L5Q8W1D6Z
+AUTH: your_imago_auth_header_here
 
 {
   "room": "Test Room",
@@ -119,14 +119,14 @@ AUTH: A9F3X2G7L5Q8W1D6Z
 **List Rooms:**
 ```bash
 GET http://127.0.0.1:8000/api/chat/rooms
-AUTH: A9F3X2G7L5Q8W1D6Z
+AUTH: your_imago_auth_header_here
 ```
 
 **Send Message:**
 ```bash
 POST http://127.0.0.1:8000/api/chat/messages
 Content-Type: application/json
-AUTH: A9F3X2G7L5Q8W1D6Z
+AUTH: your_imago_auth_header_here
 
 {
   "hash": "room_hash_here",
@@ -153,7 +153,7 @@ AUTH: A9F3X2G7L5Q8W1D6Z
   3. Check network tab for WebSocket connection
 
 ### Issue: API returns 403
-- **Solution**: Ensure the `AUTH` header is included: `A9F3X2G7L5Q8W1D6Z`
+- **Solution**: Ensure the `AUTH` header is included with your valid Imago auth key
 
 ### Issue: Chatrooms list is empty
 - **Solution**: 
