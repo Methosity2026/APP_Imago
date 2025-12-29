@@ -15,7 +15,6 @@ export async function apiCall(method: any, path: any, payload: any){
         maxBodyLength: Infinity,
         url: `${endpoint}/api${path}`,
         headers: {
-            'AUTH': import.meta.env.VITE_IMAGO_AUTH_HEADER || '',
             'Content-Type': 'application/json',
         },
         params: isGet ? payload : undefined,

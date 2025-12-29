@@ -35,11 +35,10 @@ All commands should be run inside the `go-imago` project directory in a terminal
     *(Note: If Composer is not in your system's PATH, you may need to use `C:\xampp\php\php.exe composer.phar install`)*
 
 2.  **Create Environment File:**
-    Create a new `.env` file in the project root. This file will store all your secret keys and environment-specific settings.
+    Copy the example configuration file to create your local `.env` file. This file will store all your secret keys and environment-specific settings.
     ```shell
-    New-Item -Path '.env' -ItemType File
+    copy .env.example .env
     ```
-    **Note:** Environment configuration details (API keys, database credentials, etc.) will be provided separately by the development team via secure communication.
 
 3.  **Generate Application Key:**
     This creates a unique, secure encryption key for your application, which Laravel uses to protect sensitive data.
@@ -71,14 +70,23 @@ All commands should be run inside the `go-imago` project directory in a terminal
     npm install
     ```
 
-7.  **Configure Environment Variables:**
-    Contact the development team to receive the required `.env` configuration. This includes:
-    - Database connection settings
-    - External API credentials (Imago API)
-    - Real-time chat service credentials (PieSocket)
-    - Application keys and secrets
+7.  **Configure External API:**
+    For security and flexibility, the credentials for the external Imago API are stored in the `.env` file. Add the following lines to the bottom of your `.env` file:
+    ```env
+    # Imago External API (get from client)
+    IMAGO_API_BASE=https://imago.pcscloud.net
+    IMAGO_AUTH_HEADER=your_imago_auth_header_here
     
-    **Important:** After adding environment variables to your `.env` file, restart both development servers (`php artisan serve` and `npm run dev`).
+    # PieSocket for real-time chat (get from https://www.piesocket.com/dashboard)
+    PIEHOST_KEY=your_piesocket_key_here
+    PIEHOST_SECRET=your_piesocket_secret_here
+    VITE_PIESOCKET_KEY=your_piesocket_key_here
+    
+    # Frontend API authentication (same as IMAGO_AUTH_HEADER)
+    VITE_IMAGO_AUTH_HEADER=your_imago_auth_header_here
+    ```
+    
+    **Important:** The `VITE_` prefix is required for frontend environment variables. After updating `.env`, restart the Vite dev server (`npm run dev`).
 
 ### 3. Running the Development Servers
 

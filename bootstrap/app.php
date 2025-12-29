@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApiAuthenticator;
 use App\Http\Middleware\GoImageAuth;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -31,7 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'imagoauth' => GoImageAuth::class,
-            'auth.api' => \App\Http\Middleware\ApiAuthenticator::class,
+            'auth.api' => ApiAuthenticator::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

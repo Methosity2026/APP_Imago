@@ -79,7 +79,7 @@ class ChatApiController extends Controller
 
         $response = curl_exec($curl);
         $httpCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
-        ($curl);
+        curl_close($curl);
 
         if ($room) {
             $room->message_count++;
