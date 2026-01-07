@@ -143,18 +143,30 @@ export function ChatRoom({ roomHash, currentUsername }: ChatRoomProps) {
     async function fetchRoom() {
         setLoading(true)
         try {
-      const roomsResponse: any = await apiCall("get", "/chat/rooms", {})
-            const rooms = roomsResponse?.data?.data || roomsResponse?.data || []
-      const found = Array.isArray(rooms) ? rooms.find((r: Room) => r.hash === roomHash) : null
-
-      if (found) {
-        setRoom(found)
-        await fetchMessages(found.hash)
+            // Fetch all rooms from LOCAL database
+            const response: any = await apiCall('get', '/chat/rooms', {})
+            const chatRooms = response?.data?.data || response?.data || []
+            
+            // Find room by hash (matching the URL parameter)
+            const localRoom = chatRooms.find((r: any) => r.hash === roomHash)
+            
+            if (localRoom) {
+                // Map local data to our Room interface
+                setRoom({
+                    id: localRoom.id,
+                    room: localRoom.room,
+                    username: localRoom.username,
+                    hash: localRoom.hash,
+                    primary_chat_color: localRoom.primary_chat_color,
+                    secondary_chat_color: localRoom.secondary_chat_color,
+                })
+                // Fetch message history from local database
+                await fetchMessages(localRoom.hash)
             } else {
-        console.error("Room not found")
+                console.error("Room not found in local database")
             }
-    } catch (e) {
-      console.error("Failed to fetch room", e)
+        } catch (e) {
+            console.error("Failed to fetch room", e)
         } finally {
             setLoading(false)
         }

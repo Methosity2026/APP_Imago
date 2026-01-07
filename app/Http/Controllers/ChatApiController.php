@@ -28,38 +28,47 @@ class ChatApiController extends Controller
         ];
     }
 
+    /**
+     * Send a message to a chat room.
+     * 
+     * Note: Rooms are managed by Imago API, not stored locally.
+     * We only store messages locally and use the JoinHash (room hash) to link them.
+     */
     public function sendMessage(Request $request)
     {
         $request->validate([
-            'hash' => 'required',
+            'hash' => 'required|string',
             'message' => 'required|string',
-            'sender' => 'nullable|string',
+            'sender' => 'required|string',
+            'uuid' => 'nullable|string',
         ]);
 
-        $room = Room::where('hash', $request->hash)->firstOrFail();
-
+        $hash = $request->hash;
         $message = $request->message;
-        // Use provided sender, fallback to room username if not provided
-        $sender = $request->get('sender', $room->username);
+        $sender = $request->sender;
+        $uuid = $request->get('uuid', Str::uuid()->toString());
 
-        $chatMessage = new ChatMessage();
-        $chatMessage->room = $room->room;
-        $chatMessage->room_hash = $room->hash;
-        $chatMessage->uuid = $request->get('uuid');
-        $chatMessage->sender = $sender;
-        $chatMessage->message = $request->message;
-        $chatMessage->save();
+        // Save message directly with room_hash (JoinHash from Imago)
+        // No local Room model required - rooms are managed by Imago API
+        $chatMessage = ChatMessage::create([
+            'room' => $hash,
+            'room_hash' => $hash,
+            'uuid' => $uuid,
+            'sender' => $sender,
+            'message' => $message,
+        ]);
 
+        // Publish to PieSocket for real-time delivery
         $curl = curl_init();
 
         $post_fields = [
             'key' => env('PIEHOST_KEY'),
             'secret' => env('PIEHOST_SECRET'),
-            'roomId' => $room->hash,
+            'roomId' => $hash,
             'message' => [
                 'event' => 'new_message',
                 'data' => [
-                    'uuid' => $request->get('uuid'),
+                    'uuid' => $uuid,
                     'sender' => $sender,
                     'message' => $message,
                 ],
@@ -81,21 +90,15 @@ class ChatApiController extends Controller
         $httpCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
         curl_close($curl);
 
-        if ($room) {
-            $room->message_count++;
-            $room->save();
-        }
-
-        // Always return success if message saved to DB
-            return response()->json([
-                'success' => true,
-                'message' => $chatMessage,
+        return response()->json([
+            'success' => true,
+            'message' => $chatMessage,
             'debug_socket' => [
                 'code' => $httpCode,
                 'response' => $response
             ]
-            ], 200);
-        }
+        ], 200);
+    }
 
     public function listMessages(Request $request)
     {

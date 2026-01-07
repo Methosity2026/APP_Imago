@@ -69,7 +69,7 @@ export default function MatchProfile({ matchId }: MatchProfilePageProps) {
     async function handleSendChatRequest() {
         const matchAlias = profile?._Alias ?? "Match";
         
-        // Get current username from aalias cookie
+        // Get current user's alias from cookie
         const getCookie = (name: string) => {
             const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
             return match ? match[2] : null;
@@ -78,7 +78,7 @@ export default function MatchProfile({ matchId }: MatchProfilePageProps) {
 
         setRequestingChat(true);
         try {
-            // Create a local chat room (System 1: simple hash-based rooms)
+            // Create LOCAL room (100% reliable, no external API dependency)
             const res: any = await apiCall("post", "/chat/rooms", {
                 room: `Chat with ${matchAlias}`,
                 username: currentUsername,
@@ -87,14 +87,15 @@ export default function MatchProfile({ matchId }: MatchProfilePageProps) {
             });
 
             const data = res?.data;
-            if (!data?.success || !data?.join_hash) {
+            console.log("Local room created:", data);
+
+            if (data?.success && data?.join_hash) {
+                // Success! Navigate directly to chat room
+                window.location.href = `/chat/${data.join_hash}`;
+            } else {
                 console.error("Room creation failed:", data);
                 alert("Failed to create chat room. Please try again.");
-                return;
             }
-
-            // Redirect directly to the chat room
-            window.location.href = `/chat/${data.join_hash}`;
         } catch (e) {
             console.error("Failed to create chat room", e);
             alert("Failed to create chat room. Please try again.");
