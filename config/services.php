@@ -46,4 +46,11 @@ return [
         'auth_header' => env('IMAGO_AUTH_HEADER', env('IMAGO_API_KEY')),
     ],
 
+    // PieSocket WebSocket configuration for real-time chat
+    'piesocket' => [
+        'key' => env('PIEHOST_KEY'),
+        'secret' => env('PIEHOST_SECRET'),
+        'cluster' => env('PIESOCKET_CLUSTER', 's14454.nyc1'),
+    ],
+
 ];

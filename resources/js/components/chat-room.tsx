@@ -165,8 +165,8 @@ export function ChatRoom({ roomHash, currentUsername }: ChatRoomProps) {
             } else {
                 console.error("Room not found in local database")
             }
-        } catch (e) {
-            console.error("Failed to fetch room", e)
+    } catch (e) {
+      console.error("Failed to fetch room", e)
         } finally {
             setLoading(false)
         }
