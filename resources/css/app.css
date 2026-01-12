@@ -173,16 +173,24 @@
 /* Brand gradients and utilities (non-breaking) */
 @layer utilities {
     .bg-brand-gradient {
-        /* Deeper, more saturated violet→cyan for stronger CTA contrast */
-        background-image: linear-gradient(90deg, oklch(0.7 0.26 315) 0%, oklch(0.72 0.19 215) 100%);
+        /* Pink-to-Purple gradient from ui/matched */
+        background-image: linear-gradient(90deg, #ec4899 0%, #a855f7 100%);
     }
 
     .text-brand-gradient {
-        /* Slightly darker heading gradient for readability */
-        background-image: linear-gradient(90deg, oklch(0.72 0.24 315) 0%, oklch(0.75 0.18 215) 100%);
+        /* Multi-layer gradient with pink/purple base and metallic white center */
+        background-image: linear-gradient(
+            110deg,
+            #ec4899 0%,   /* Pink-500 */
+            #d946ef 45%,  /* Fuschia-500 (bridge) */
+            #ffffff 50%,  /* SHARP WHITE METALLIC HIGHLIGHT */
+            #a855f7 55%,  /* Purple-500 */
+            #9333ea 100%  /* Purple-600 */
+        );
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
+        background-size: 200% auto;
     }
 
     .bg-page-soft {
@@ -201,7 +209,7 @@
         position: absolute;
         inset: -25%;
         border-radius: inherit;
-        background-image: conic-gradient(at 30% 30%, oklch(0.7 0.26 315) 0%, oklch(0.72 0.19 215) 50%, oklch(0.7 0.26 315) 100%);
+        background-image: conic-gradient(at 30% 30%, #ec4899 0%, #a855f7 50%, #ec4899 100%);
         filter: blur(14px);
         opacity: 0.18; /* subtle */
         pointer-events: none;
@@ -243,4 +251,33 @@
 }
 .hover-shimmer:hover::after {
     animation: shimmer 900ms ease;
+}
+
+/* Text reflection animation for GO-IMAGO title */
+@keyframes text-reflection {
+    0% { 
+        background-position: 200% center; /* Starts right */
+    }
+    100% { 
+        background-position: -200% center; /* Moves left-to-right (because gradient is angled) */
+    }
+}
+
+.text-reflection {
+    background-size: 200% auto;
+    animation: text-reflection 5s linear infinite; /* Slower, smoother animation */
+}
+
+/* Optional glow effect on the text - lighter and tighter */
+.text-glow {
+    filter: drop-shadow(0 1px 2px rgba(139, 92, 246, 0.2)); 
+}
+
+/* Hide scrollbar for horizontal carousels */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
 }

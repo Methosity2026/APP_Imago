@@ -1,5 +1,4 @@
 import axios from "axios";
-import { resolve } from "path";
 
 const endpoint = `${window.location.protocol}//${window.location.host}`;
 

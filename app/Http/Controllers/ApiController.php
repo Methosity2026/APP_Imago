@@ -13,14 +13,276 @@ class ApiController extends Controller
         return ["test" => true];
     }
 
-    // Upstream-compatible registration endpoint: echo payload for now
+    // ========== REGISTRATION API ENDPOINTS ==========
+
+    /**
+     * Validate if email is already in use
+     * Must be called before AddMember
+     */
+    public function validateEmail(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
+        ]);
+
+        $raw = CurlHelper::post("Validation_Email", [
+            "User_Mail" => $request->email,
+        ]);
+
+        $decoded = json_decode($raw, true);
+        Log::info('Validation_Email response:', $decoded ?? ['raw' => $raw]);
+
+        // EmailAlreadyExist: 1/true = taken, 0/false = available, -1 = error
+        $exists = $decoded['EmailAlreadyExist'] ?? -1;
+        
+        // Handle both boolean and integer responses
+        $emailExists = $exists === true || $exists === 1;
+        $emailAvailable = $exists === false || $exists === 0;
+        $isError = $exists === -1;
+
+        return response()->json([
+            'available' => $emailAvailable,
+            'exists' => $emailExists,
+            'error' => $isError,
+            'raw' => $decoded,
+        ]);
+    }
+
+    /**
+     * Validate if alias is available
+     * Must be called before AddMember
+     */
+    public function validateAlias(Request $request)
+    {
+        $request->validate([
+            'alias' => 'required|string|min:3|max:50',
+        ]);
+
+        $raw = CurlHelper::post("Validation_Alias", [
+            "User_Alias" => $request->alias,
+        ]);
+
+        $decoded = json_decode($raw, true);
+        Log::info('Validation_Alias response:', $decoded ?? ['raw' => $raw]);
+
+        // AliasAvailable: 1/true = available, 0/false = taken, -1 = error
+        $available = $decoded['AliasAvailable'] ?? -1;
+        
+        // Handle both boolean and integer responses
+        $isAvailable = $available === true || $available === 1;
+        $isTaken = $available === false || $available === 0;
+        $isError = $available === -1;
+
+        return response()->json([
+            'available' => $isAvailable,
+            'taken' => $isTaken,
+            'error' => $isError,
+            'raw' => $decoded,
+        ]);
+    }
+
+    /**
+     * Register a new member via Imago AddMember API
+     */
     public function register(Request $request)
     {
+        // Backend validation rules
+        $validated = $request->validate([
+            'alias' => 'required|string|min:3|max:50|regex:/^[a-zA-Z0-9_-]+$/',
+            'email' => 'required|email:rfc,dns',
+            'password' => [
+                'required',
+                'string',
+                'min:8',
+                'regex:/[A-Z]/',      // uppercase
+                'regex:/[a-z]/',      // lowercase
+                'regex:/[0-9]/',      // number
+            ],
+            'firstName' => 'required|string|min:2|max:100',
+            'name' => 'required|string|min:2|max:100',
+            'address' => 'nullable|string|max:255',
+            'city' => 'nullable|string|max:100',
+            'state' => 'nullable|string|max:100',
+            'zipCode' => 'nullable|string|max:20',
+            'mobile' => 'nullable|string',
+            'searchRadius' => 'required|integer|min:25|max:500',
+            'mySex' => 'required|string|in:male,female,trans,bi',
+            'searchSex' => 'required|array|min:1',
+            'birthYear' => 'required|integer|min:1920|max:' . (date('Y') - 18),
+            'preferredAgeMin' => 'nullable|integer|min:18',
+            'preferredAgeMax' => 'nullable|integer|max:99',
+            'languages' => 'required|array|min:1',
+            'introText' => 'required|string|min:20|max:2000',
+            'activities' => 'required|array|min:1',
+            'myWeight' => 'nullable|string',
+            'searchWeight' => 'nullable|array',
+            'myHeight' => 'nullable|string',
+            'searchHeight' => 'nullable|array',
+            'mySmoking' => 'nullable|string',
+            'searchSmoking' => 'nullable|array',
+            'myDrinking' => 'nullable|string',
+            'searchDrinking' => 'nullable|array',
+            'myWorkType' => 'nullable|string',
+            'myWorkShift' => 'nullable|string',
+            'searchWorkType' => 'nullable|array',
+            'familyOptions' => 'nullable|array',
+        ], [
+            'alias.regex' => 'Alias can only contain letters, numbers, underscore and dash',
+            'password.regex' => 'Password must contain uppercase, lowercase and a number',
+            'birthYear.max' => 'You must be at least 18 years old',
+        ]);
+
+        // Map sex values: male=100, female=200, trans=300, bi=400
+        $sexMap = ['male' => 100, 'female' => 200, 'trans' => 300, 'bi' => 400];
+        $mySexCode = $sexMap[$validated['mySex']] ?? 100;
+        
+        // Map searchSex array to combined code
+        $searchSexCode = 0;
+        foreach ($validated['searchSex'] as $sex) {
+            $searchSexCode += $sexMap[$sex] ?? 0;
+        }
+
+        // Format DOB as YYYYMMDD (assuming birthYear, default to Jan 1)
+        $dob = $validated['birthYear'] . '0101';
+
+        // Build age selection string from min/max
+        $ageMin = $validated['preferredAgeMin'] ?? 25;
+        $ageMax = $validated['preferredAgeMax'] ?? 65;
+        $ageSelection = [];
+        if ($ageMin <= 34) $ageSelection[] = '1';
+        if ($ageMin <= 44 && $ageMax >= 35) $ageSelection[] = '2';
+        if ($ageMin <= 54 && $ageMax >= 45) $ageSelection[] = '3';
+        if ($ageMin <= 64 && $ageMax >= 55) $ageSelection[] = '4';
+        if ($ageMax >= 65) $ageSelection[] = '5';
+
+        // Build languages string (semicolon separated)
+        $languagesStr = implode(' ; ', $validated['languages']);
+
+        // Map weight/height to numeric codes (1-5 scale based on options)
+        $weightMap = ['Slim' => 1, 'Average' => 2, 'Athletic' => 3, 'Curvy' => 4, 'Plus Size' => 5];
+        $heightMap = ['Short' => 1, 'Average' => 2, 'Tall' => 3];
+        $smokingMap = ['Non-smoker' => 1, 'Occasional' => 2, 'Regular' => 3];
+        $drinkingMap = ['Non-drinker' => 1, 'Social' => 2, 'Regular' => 3];
+        $workMap = ['Employee' => 1, 'Self-employed' => 2, 'Student' => 3, 'Retired' => 4, 'Other' => 5];
+
+        // Build activities array
+        $activitiesArray = [];
+        foreach ($validated['activities'] as $index => $actId) {
+            $activitiesArray[] = [
+                'Activity_ID' => (string)$actId,
+                'Activity_FR' => '', // Will be filled by API
+            ];
+        }
+        if (count($activitiesArray) > 0) {
+            $activitiesArray[0]['Activity_Count'] = count($activitiesArray);
+        }
+
+        // Build the AddMember payload
+        $payload = [
+            "MBR_ID" => 0, // Must be 0 for new member
+            "Member_Name" => $validated['name'],
+            "Member_FirstName" => $validated['firstName'],
+            "Member_Address1" => $validated['address'] ?? '',
+            "Member_Address2" => '',
+            "Member_City" => $validated['city'] ?? '',
+            "Member_State" => $validated['state'] ?? '',
+            "Member_Country" => 'CANADA', // Default, could be made configurable
+            "Member_PostalCode" => $validated['zipCode'] ?? '',
+            "Member_Phone" => preg_replace('/[^0-9]/', '', $validated['mobile'] ?? ''),
+            "Member_DOB" => $dob,
+            "Avatar_Link" => '', // Could add avatar URL later
+            "Member_UNC" => 2, // English = 2
+            "Member_Status" => 1, // Active
+            "Member_Alias" => $validated['alias'],
+            "EmailAddress" => $validated['email'],
+            "Password" => $validated['password'],
+            "Member_Intro" => $validated['introText'],
+            "Pref_Details" => [
+                "Alias" => $validated['alias'],
+                "GEO" => [
+                    "SearchRange" => $validated['searchRadius'],
+                ],
+                "SEX" => [
+                    "MySex" => $mySexCode,
+                    "SearchSex" => $searchSexCode,
+                ],
+                "AGE" => [
+                    "MinAGE" => $ageMin,
+                    "MaxAGE" => $ageMax,
+                    "Selection" => implode(';', $ageSelection),
+                ],
+                "Languages" => [
+                    "Selected" => $languagesStr,
+                ],
+                "Weight" => [
+                    "MyWeight" => $weightMap[$validated['myWeight'] ?? 'Average'] ?? 2,
+                    "SearchWeight" => implode(';', array_map(fn($w) => $weightMap[$w] ?? 2, $validated['searchWeight'] ?? [])),
+                ],
+                "Height" => [
+                    "MyHeight" => $heightMap[$validated['myHeight'] ?? 'Average'] ?? 2,
+                    "SearchHeight" => implode(';', array_map(fn($h) => $heightMap[$h] ?? 2, $validated['searchHeight'] ?? [])),
+                ],
+                "Family" => [
+                    "I_WantKid" => in_array('I want kids', $validated['familyOptions'] ?? []),
+                    "They_WantKid" => in_array('They want kids', $validated['familyOptions'] ?? []),
+                    "I_HaveKid" => in_array('I have kids', $validated['familyOptions'] ?? []),
+                    "They_HaveKid" => in_array('They have kids', $validated['familyOptions'] ?? []),
+                ],
+                "Smoking" => [
+                    "MySmoking" => $smokingMap[$validated['mySmoking'] ?? 'Non-smoker'] ?? 1,
+                    "DealBreaker" => false,
+                    "SearchSmoking" => implode(';', array_map(fn($s) => $smokingMap[$s] ?? 1, $validated['searchSmoking'] ?? [])),
+                ],
+                "Drinking" => [
+                    "MyDrinking" => $drinkingMap[$validated['myDrinking'] ?? 'Social'] ?? 2,
+                    "DealBreaker" => false,
+                    "SearchDrinking" => implode(';', array_map(fn($d) => $drinkingMap[$d] ?? 2, $validated['searchDrinking'] ?? [])),
+                ],
+                "Work" => [
+                    "MyWork" => $workMap[$validated['myWorkType'] ?? 'Employee'] ?? 1,
+                    "WorkShift" => [true, true, false, false], // Default work shifts
+                    "SearchWork" => implode(';', array_map(fn($w) => $workMap[$w] ?? 1, $validated['searchWorkType'] ?? [])),
+                    "SearchWorkShift" => [true, true, true, true],
+                ],
+                "Activity" => $activitiesArray,
+                "Photo" => [], // Photos would need separate upload handling
+            ],
+        ];
+
+        Log::info('AddMember payload:', $payload);
+
+        // Call Imago AddMember API
+        $raw = CurlHelper::post("AddMember", $payload);
+        $decoded = json_decode($raw, true);
+
+        Log::info('AddMember response:', $decoded ?? ['raw' => $raw]);
+
+        // Check response
+        $mbrId = $decoded['MBR_ID'] ?? -1;
+        $mbrToken = $decoded['MBR_TOKEN'] ?? null;
+
+        if ($mbrId > 0 && $mbrToken) {
+            // Success! Set auth cookies to auto-login the user
+            $expiryTime = time() + (60*60*24*365);
+            setcookie("atoken", $mbrToken, $expiryTime, "/");
+            setcookie("aid", $mbrId, $expiryTime, "/");
+            setcookie("aalias", $validated['alias'], $expiryTime, "/");
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Registration successful! Welcome to Go-Imago.',
+                'MBR_ID' => $mbrId,
+                'MBR_TOKEN' => $mbrToken,
+                'alias' => $validated['alias'],
+            ], 201);
+        }
+
+        // Registration failed
         return response()->json([
-            'success' => true,
-            'message' => 'Payload received',
-            'data' => $request->all(),
-        ], 201);
+            'success' => false,
+            'message' => 'Registration failed. Please check your information and try again.',
+            'error' => $decoded,
+        ], 400);
     }
 
     public function postLogin(Request $request){

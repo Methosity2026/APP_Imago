@@ -67,7 +67,7 @@ export function CardLogin() {
                         <Lock className="h-8 w-8 text-white" />
                       </div>
                     <h1 className="leading-tight">
-                        <span className="text-3xl text-brand-gradient font-extrabold tracking-wide">GO-IMAGO</span>
+                        <span className="text-3xl text-brand-gradient text-reflection text-glow font-extrabold tracking-wide">GO-IMAGO</span>
                     </h1>
                     <p className="text-gray-700">Sign in to continue to your account</p>
                   </div>

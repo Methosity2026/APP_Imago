@@ -1,2048 +1,1613 @@
-﻿"use client"
-
-import React from "react"
-
-import { useState, useEffect } from "react"
+import React, { useEffect, useState, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
-import { Badge } from "@/components/ui/badge"
-
+import { Card, CardContent } from "@/components/ui/card"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Textarea } from "@/components/ui/textarea"
+import { Slider } from "@/components/ui/slider"
 import {
-    ArrowLeft,
-    ArrowRight,
-    Bike,
-    Briefcase,
-    Calendar,
-    Camera,
-    Check,
-    ChevronLeft,
-    ChevronRight,
-    Clock,
-    Droplets,
-    Edit3,
-    Flame,
-    Heart,
-    Home,
-    MapPin,
-    MessageCircle,
-    MessageSquare,
-    Moon,
-    Palette,
-    Ruler,
-    Search,
-    Sun,
-    Upload,
-    User,
-    Users,
-    Wine,
-
+  ArrowLeft,
+  ArrowRight,
+  Upload,
+  MapPin,
+  Heart,
+  Calendar,
+  MessageCircle,
+  Ruler,
+  Users,
+  Wine,
+  Briefcase,
+  Check,
+  FileText,
+  Activity,
+  Camera,
+  User,
+  CheckCircle,
+  Loader2,
+  Edit3,
 } from "lucide-react"
 import { Link } from "@inertiajs/react"
 import { apiCall } from "@/api"
 
+// ===================== TYPE DEFINITIONS =====================
+type RegistrationSchema = {
+  Login: {
+    Header: string
+    Alias: string
+    Courriel: string
+    PWD: string
+    Name: string
+    FirstName: string
+    Address1: string
+    City: string
+    State: string
+    ZipCode: string
+    Mobile: string
+  }
+  Geolocation: {
+    Header: string
+    InitialRange: number
+    Range_Header: string
+    Range: { Range: number; Range_Measure: string }[]
+  }
+  Sex: { Header: string }
+  Age: {
+    Header: string
+    MyAge: string
+    SubHeader: string
+    Option: { desc: string; Min: number; Max: number }[]
+  }
+  Communication: { Header: string; LanguageCaption: string }
+  Physical: {
+    Weight: { Header: string }
+    MyWeight: { Header: string; Option: { Desc: string }[] }
+    SearchWeight: { Header: string; Option: { Desc: string }[] }
+    Height: { Header: string }
+    MyHeight: { Header: string; Option: { Desc: string }[] }
+    SearchHeight: { Header: string; Option: { Desc: string }[] }
+  }
+  Family: { Header: string; Option: { Desc: string }[] }
+  Social: {
+    Smoking: { Header: string }
+    MySmoking: { Header: string; Option: { Desc: string }[] }
+    SearchSmoking: { Header: string; Option: { Desc: string }[] }
+    Drinking: { Header: string }
+    MyDrinking: { Header: string; Option: { Desc: string }[] }
+    SearchDrinking: { Header: string; Option: { Desc: string }[] }
+  }
+  Work: {
+    Header: string
+    MyWork: { Header: string; Option: { Desc: string }[]; Shift: { Desc: string }[] }
+    SearchWork: { Header: string; Option: { Desc: string }[]; Shift: { Desc: string }[] }
+  }
+  Intro: { Section: string; IntroCaption: string }
+  Activity: { Section: string }
+  Photo: { Section: string }
+  Avatar: { Section: string }
+  Confirmation: { ButtonLabel: string }
+}
+
+type SexData = {
+  Sexe: {
+    Language: string
+    HeaderText: string
+    MySex_Male: string
+    MySex_Female: string
+    MySex_Trans: string
+    MySex_Bi: string
+    SearchText: string
+    MySearch_Male: string
+    MySearch_Female: string
+    MySearch_Trans: string
+    MySearch_Bi: string
+  }[]
+}
+
+type LanguageData = {
+  language: { Language: string; InUnicode: string; ISO_Code: string }[]
+}
+
+type ActivityData = {
+  Activity_ID: number
+  Activity_Type: number
+  Display_Sequence: number
+  Activity_EN: string
+  Activity_FR: string
+  Activity_SP: string
+  Activity_Icon: string
+}[]
+
+// Photo slot type for 5-slot system
+type PhotoSlot = {
+  slot: number
+  caption: string
+  category: "portrait" | "full-body" | "activity" | "lifestyle" | "other"
+  file: File | null
+  preview: string | null
+}
+
+// ===================== FORM STATE =====================
+type FormState = {
+  // Login
+  alias: string
+  email: string
+  password: string
+  name: string
+  firstName: string
+  address: string
+  city: string
+  state: string
+  zipCode: string
+  mobile: string
+  // Geolocation
+  searchRadius: number
+  // Sex
+  mySex: string
+  searchSex: string[]
+  // Age
+  birthYear: string
+  preferredAgeMin: number
+  preferredAgeMax: number
+  // Communication
+  languages: string[]
+  // Physical
+  myWeight: string
+  searchWeight: string[]
+  myHeight: string
+  searchHeight: string[]
+  // Family
+  familyOptions: string[]
+  // Social
+  mySmoking: string
+  searchSmoking: string[]
+  myDrinking: string
+  searchDrinking: string[]
+  // Work
+  myWorkType: string
+  myWorkShift: string
+  searchWorkType: string[]
+  searchWorkShift: string[]
+  // Intro
+  introText: string
+  // Activities
+  activities: number[]
+  // Photo (5-slot system)
+  photos: PhotoSlot[]
+  // Avatar
+  avatarSelected: boolean
+}
+
+const initialPhotoSlots: PhotoSlot[] = [
+  { slot: 1, caption: "Profile Portrait", category: "portrait", file: null, preview: null },
+  { slot: 2, caption: "Full Body", category: "full-body", file: null, preview: null },
+  { slot: 3, caption: "Favorite Activity", category: "activity", file: null, preview: null },
+  { slot: 4, caption: "Lifestyle", category: "lifestyle", file: null, preview: null },
+  { slot: 5, caption: "Your Choice", category: "other", file: null, preview: null },
+]
+
+const initialFormState: FormState = {
+  alias: "",
+  email: "",
+  password: "",
+  name: "",
+  firstName: "",
+  address: "",
+  city: "",
+  state: "",
+  zipCode: "",
+  mobile: "",
+  searchRadius: 50,
+  mySex: "",
+  searchSex: [],
+  birthYear: "",
+  preferredAgeMin: 25,
+  preferredAgeMax: 34,
+  languages: [],
+  myWeight: "",
+  searchWeight: [],
+  myHeight: "",
+  searchHeight: [],
+  familyOptions: [],
+  mySmoking: "",
+  searchSmoking: [],
+  myDrinking: "",
+  searchDrinking: [],
+  myWorkType: "",
+  myWorkShift: "",
+  searchWorkType: [],
+  searchWorkShift: [],
+  introText: "",
+  activities: [],
+  photos: initialPhotoSlots,
+  avatarSelected: false,
+}
+
+// ===================== MAIN COMPONENT =====================
 export default function Registration() {
-    // Basic API data types (minimal, only fields we actually read)
-    type SexLang = {
-        Language: string
-        HeaderText: string
-        MySex_Male: string
-        MySex_Female: string
-        MySex_Trans: string
-        MySex_Bi: string
-        SearchText: string
-        MySearch_Male: string
-        MySearch_Female: string
-        MySearch_Trans: string
-        MySearch_Bi: string
+  const [currentStep, setCurrentStep] = useState(0)
+  const [completedSteps, setCompletedSteps] = useState<number[]>([])
+  const [formState, setFormState] = useState<FormState>(initialFormState)
+
+  // API Data
+  const [registrationData, setRegistrationData] = useState<RegistrationSchema | null>(null)
+  const [sexData, setSexData] = useState<SexData | null>(null)
+  const [languageData, setLanguageData] = useState<LanguageData | null>(null)
+  const [activityData, setActivityData] = useState<ActivityData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  // Real-time validation states
+  const [emailStatus, setEmailStatus] = useState<"idle" | "checking" | "available" | "taken" | "invalid">("idle")
+  const [aliasStatus, setAliasStatus] = useState<"idle" | "checking" | "available" | "taken" | "invalid">("idle")
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [submitSuccess, setSubmitSuccess] = useState(false)
+
+  // Fetch all data on mount
+  useEffect(() => {
+    const fetchAllData = async () => {
+      try {
+        setLoading(true)
+        setError(null)
+
+        const [regRes, sexRes, langRes, actRes] = await Promise.all([
+          fetch("/api/registration"),
+          fetch("/api/sex"),
+          fetch("/api/language"),
+          fetch("/api/activities"),
+        ])
+
+        if (!regRes.ok) throw new Error("Failed to load registration schema")
+        if (!sexRes.ok) throw new Error("Failed to load sex options")
+        if (!langRes.ok) throw new Error("Failed to load languages")
+        if (!actRes.ok) throw new Error("Failed to load activities")
+
+        const [reg, sex, lang, act] = await Promise.all([
+          regRes.json(),
+          sexRes.json(),
+          langRes.json(),
+          actRes.json(),
+        ])
+
+        setRegistrationData(reg)
+        setSexData(sex)
+        setLanguageData(lang)
+        setActivityData(act)
+
+        // Set default radius from API
+        if (reg?.Geolocation?.InitialRange) {
+          setFormState((prev) => ({ ...prev, searchRadius: reg.Geolocation.InitialRange }))
+        }
+      } catch (e: any) {
+        setError(e?.message || "Failed to load registration data")
+      } finally {
+        setLoading(false)
+      }
     }
-    type LanguageItem = { ISO_Code?: string; Language: string; InUnicode: string }
-    type Activity = {
-        Activity_ID: number
-        Activity_Type: number
-        Activity_EN: string
-        Activity_FR: string
-        Activity_SP: string
+
+    fetchAllData()
+  }, [])
+
+  // Debounced email validation
+  useEffect(() => {
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
+    
+    if (!formState.email.trim()) {
+      setEmailStatus("idle")
+      return
     }
-    const [currentStep, setCurrentStep] = useState(0)
-    const [completedSteps, setCompletedSteps] = useState<number[]>([])
-    const [errors, setErrors] = useState<Record<string, string>>({})
+    
+    if (!emailRegex.test(formState.email)) {
+      setEmailStatus("invalid")
+      return
+    }
 
-
-    // State for Basic Information
-    const [alias, setAlias] = useState<string>('')
-    const [email, setEmail] = useState<string>('')
-    const [password, setPassword] = useState<string>('')
-    const [name, setName] = useState("");
-    const [firstName, setFirstName] = useState("");
-    const [mobile, setMobile] = useState("");
-    const [address1, setAddress1] = useState<string>('')
-    const [address2, setAddress2] = useState<string>('')
-    const [city, setCity] = useState<string>('')
-    const [state, setState] = useState<string>('')
-    const [country, setCountry] = useState<string>('')
-    const [postalCode, setPostalCode] = useState<string>('')
-
-    // State for Location
-
-    const locationConfig = {
-        InitialRange: 50,
-        Range_Header: "Selected search radius:",
-        Range: [
-            { Range: 25, Range_Measure: "km" },
-            { Range: 50, Range_Measure: "km" },
-            { Range: 100, Range_Measure: "km" },
-            { Range: 150, Range_Measure: "km" },
-            { Range: 200, Range_Measure: "km" },
-        ],
-    };
-
-    const [selectedRange, setSelectedRange] = useState(locationConfig.InitialRange);
-
-    const ranges = locationConfig.Range.map((r) => r.Range).sort((a, b) => a - b);
-    const min = ranges[0];
-    const max = ranges[ranges.length - 1];
-    const step = ranges.length > 1 ? ranges[1] - ranges[0] : 1;
-
-    // State for Gender & Preferences
-    const [sexData, setSexData] = useState<SexLang[]>([]);
-    const [language, setLanguage] = useState<string>("English"); // Default language
-    const [mySex, setMySex] = useState<string>("");
-    const [searchSex, setSearchSex] = useState<string[]>([]);
-
-    useEffect(() => {
-        fetch("https://go-imago.dev.codebihar.com/api/sex")
-            .then((res) => res.json())
-
-            .then((data) => {
-                setSexData(data.Sexe || []);
-                console.log("Fetched sex data:", data.Sexe);
-            })
-            .catch((err) => console.error("Error fetching sex data:", err));
-    }, []);
-
-    // Pick translation set by language
-    const currentLangData = sexData.find((d) => d.Language === language);
-
-
-    // State for Age Preferences
-    const [ageRanges, setAgeRanges] = useState<string[]>([])
-    const [selectedAgeRanges, setSelectedAgeRanges] = useState<string[]>([]);
-    const [minAge, setMinAge] = useState<number | null>(null);
-    const [maxAge, setMaxAge] = useState<number | null>(null);
-
-
-    const ageConfig = {
-        BckColor: "HotPink",
-        FrameColor: "AliceBlue",
-        MyAge: "Year of birth?",
-        SubHeader: "I would like to meet someone whose age is...",
-        Option: [
-            { desc: "Between 25 and 34", Min: 25, Max: 34 },
-            { desc: "Between 35 and 44", Min: 35, Max: 44 },
-            { desc: "Between 45 and 54", Min: 45, Max: 54 },
-            { desc: "Between 55 and 64", Min: 55, Max: 64 },
-            { desc: "65 and over", Min: 65, Max: 99 },
-        ],
-    };
-
-    const [yearOfBirth, setYearOfBirth] = useState("");
-    const [selectedAgeRange, setSelectedAgeRange] = useState(null);
-
-
-    // State for Languages
-    const [languages, setLanguages] = useState<string[]>([])
-    const [languagesList, setLanguagesList] = useState<LanguageItem[]>([]);
-
-    // Fetch languages from API
-    useEffect(() => {
-        fetch("https://go-imago.dev.codebihar.com/api/language")
-            .then((res) => res.json())
-            .then((data) => {
-                console.log("Fetched languages:", data);
-                setLanguagesList(data.language || []); // API returns { language: [...] }
-            })
-            .catch((err) => console.error("Error fetching languages:", err));
-    }, []);
-
-    const handleLanguageChange = (lang: string) => {
-        setLanguages((prev) =>
-            prev.includes(lang)
-                ? prev.filter((l) => l !== lang)
-                : [...prev, lang]
-        );
-    };
-
-
-    // State for Physical Attributes
-    const [myWeight, setMyWeight] = useState<string>("");
-    const [searchWeight, setSearchWeight] = useState<string[]>([]);
-    const [myHeight, setMyHeight] = useState<string>("");
-    const [searchHeight, setSearchHeight] = useState<string[]>([]);
-
-    const weightOptions = ["Slim", "Proportional", "Athletic", "Slight excess weight"];
-    const heightOptions = [
-        { value: "Small", label: "Small (165 cm or less)" },
-        { value: "Average", label: "Average (165 to 182 cm)" },
-        { value: "Tall", label: "Tall (over 182 cm)" },
-    ];
-
-    const toggleValue = <T,>(
-        arr: T[],
-        setArr: React.Dispatch<React.SetStateAction<T[]>>,
-        value: T
-    ) => {
-        if (arr.includes(value)) {
-            setArr(arr.filter((v: T) => v !== value));
+    const timer = setTimeout(async () => {
+      setEmailStatus("checking")
+      try {
+        const res = await fetch("/api/validate-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: formState.email }),
+        })
+        const data = await res.json()
+        if (data.available) {
+          setEmailStatus("available")
+        } else if (data.exists) {
+          setEmailStatus("taken")
         } else {
-            setArr([...arr, value]);
+          setEmailStatus("invalid")
         }
-    };
+      } catch {
+        setEmailStatus("idle")
+      }
+    }, 500) // 500ms debounce
 
+    return () => clearTimeout(timer)
+  }, [formState.email])
 
-    // State for Family Situation
-    const [iWantKid, setIWantKid] = useState(false)
-    const [theyWantKid, setTheyWantKid] = useState(false)
-    const [iHaveKid, setIHaveKid] = useState(false)
-    const [theyHaveKid, setTheyHaveKid] = useState(false)
+  // Debounced alias validation
+  useEffect(() => {
+    if (!formState.alias.trim() || formState.alias.length < 3) {
+      setAliasStatus("idle")
+      return
+    }
+    
+    if (!/^[a-zA-Z0-9_-]+$/.test(formState.alias)) {
+      setAliasStatus("invalid")
+      return
+    }
 
-    // State for Social Preferences
-    const [mySmoking, setMySmoking] = useState<string>("");
-    const [searchSmoking, setSearchSmoking] = useState<string[]>([]);
-    const [smokingDealBreaker, setSmokingDealBreaker] = useState(false);
-
-    const [myDrinking, setMyDrinking] = useState<string>("");
-    const [searchDrinking, setSearchDrinking] = useState<string[]>([]);
-    const [drinkingDealBreaker, setDrinkingDealBreaker] = useState(false);
-
-    const socialData = {
-        Social: {
-            Smoking: {
-                topHeader: "Let's talk about smoking",
-                BckColor: "Brown",
-                FrameColor: "AliceBlue",
-            },
-            MySmoking: {
-                Header: "I consider myself a ...",
-                IsDealBreaker: true,
-                Option: [
-                    { Desc: "A daily smoker" },
-                    { Desc: "An occasional smoker" },
-                    { Desc: "A Non-smoker" },
-                ],
-            },
-            SearchSmoking: {
-                Header: "I am open to meeting ...",
-                Option: [
-                    { Desc: "Who smoke daily" },
-                    { Desc: "Who is an occasional smoker" },
-                    { Desc: "A non-smoker" },
-                ],
-            },
-            Drinking: {
-                topHeader: "Let's talk about alcohol",
-                BckColor: "DimGray",
-                FrameColor: "AliceBlue",
-            },
-            MyDrinking: {
-                Header: "I like to have a little drink....",
-                IsDealBreaker: true,
-                Option: [
-                    { Desc: "I drink regularly" },
-                    { Desc: "on occasions" },
-                    { Desc: "Never" },
-                ],
-            },
-            SearchDrinking: {
-                Header: "I am open to meeting someone ...",
-                Option: [
-                    { Desc: "Who drinks regularly" },
-                    { Desc: "on occasions" },
-                    { Desc: "Never" },
-                ],
-            },
-        },
-    };
-
-    // ≡ƒö╣ Single select handler
-    const handleSingleSelect = (key: "MySmoking" | "MyDrinking", value: string) => {
-        if (key === "MySmoking") setMySmoking(value);
-        if (key === "MyDrinking") setMyDrinking(value);
-    };
-
-    // ≡ƒö╣ Multi select handler
-    const handleMultiSelect = (key: "SearchSmoking" | "SearchDrinking", value: string) => {
-        if (key === "SearchSmoking") {
-            setSearchSmoking((prev) =>
-                prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]
-            );
-        }
-        if (key === "SearchDrinking") {
-            setSearchDrinking((prev) =>
-                prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]
-            );
-        }
-    };
-    // State for Work Information
-    const [myWork, setMyWork] = useState("");
-    const [workShift, setWorkShift] = useState<string[]>([]);
-    const [searchWork, setSearchWork] = useState<string[]>([]);
-    const [searchWorkShift, setSearchWorkShift] = useState<string[]>([]);
-    const workData = {
-        Header: "Work",
-        BckColor: "Beige",
-        FrameColor: "AliceBlue",
-        MyWork: {
-            Header: "My current type of job is...",
-            Option: [
-                { Desc: "Employee" },
-                { Desc: "Entrepreneur" },
-                { Desc: "Self-employed" },
-                { Desc: "Military" },
-                { Desc: "Retired" },
-            ],
-            Shift: [
-                { Desc: "I work during the day" },
-                { Desc: "I work in the evening" },
-                { Desc: "I work at night" },
-                { Desc: "I work on rotation" },
-            ],
-        },
-        SearchWork: {
-            Header: "I am open to meet...",
-            Option: [
-                { Desc: "Employee" },
-                { Desc: "Entrepreneur" },
-                { Desc: "Self-employed" },
-                { Desc: "Military" },
-                { Desc: "Retired" },
-            ],
-            Shift: [
-                { Desc: "Who works during the day" },
-                { Desc: "Who works in the evening" },
-                { Desc: "Who works at night" },
-                { Desc: "Who works on rotation" },
-            ],
-        },
-    };
-    // State for Activities
-    const [activities, setActivities] = useState<Activity[]>([]);
-    const [myActivity, setMyActivity] = useState<string[]>([]);
-    const [searchActivity, setSearchActivity] = useState<string[]>([]);
-    const [selectedLanguage, setSelectedLanguage] = useState<"EN" | "FR" | "SP">("EN");
-    const getActivityLabel = (activity: Activity) => {
-        switch (selectedLanguage) {
-            case "FR":
-                return activity.Activity_FR;
-            case "SP":
-                return activity.Activity_SP;
-            default:
-                return activity.Activity_EN;
-        }
-    };
-
-
-    // Fetch activities from API
-    useEffect(() => {
-        fetch("https://go-imago.dev.codebihar.com/api/activities")
-            .then((res) => res.json())
-            .then((data) => {
-                setActivities(data);
-            })
-            .catch((err) => console.error("Error fetching activities:", err));
-    }, []);
-
-    // Separate by type
-    const myActivities = activities.filter((a) => a.Activity_Type === 1);
-    const partnerActivities = activities.filter((a) => a.Activity_Type === 2);
-
-
-    // State for Photos
-    type Photo = {
-        IDMedia: number;
-        Caption: string;
-        MediaLink: string;
-        StatusCode: number;
-        file?: File;
-    };
-
-    const [photos, setPhotos] = useState<Photo[]>([
-        { IDMedia: 0, Caption: "Favorite hobby", MediaLink: "", StatusCode: 0 },
-        { IDMedia: 0, Caption: "Work place", MediaLink: "", StatusCode: 0 },
-        { IDMedia: 0, Caption: "Fav Tv Show", MediaLink: "", StatusCode: 0 },
-        { IDMedia: 0, Caption: "Game time", MediaLink: "", StatusCode: 0 },
-        { IDMedia: 0, Caption: "Home town", MediaLink: "", StatusCode: 0 },
-    ]);
-
-    const handleFileChange = (index: number, file: File | null) => {
-        const newPhotos = [...photos];
-        if (file) {
-            newPhotos[index] = { ...newPhotos[index], file };
+    const timer = setTimeout(async () => {
+      setAliasStatus("checking")
+      try {
+        const res = await fetch("/api/validate-alias", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ alias: formState.alias }),
+        })
+        const data = await res.json()
+        if (data.available) {
+          setAliasStatus("available")
+        } else if (data.taken) {
+          setAliasStatus("taken")
         } else {
-
-            const { file: _, ...rest } = newPhotos[index];
-            newPhotos[index] = { ...rest };
+          setAliasStatus("invalid")
         }
-        setPhotos(newPhotos);
+      } catch {
+        setAliasStatus("idle")
+      }
+    }, 500) // 500ms debounce
 
-        setErrors(prev => {
-            const newErrors = { ...prev };
-            delete newErrors[`photo-${index}`];
+    return () => clearTimeout(timer)
+  }, [formState.alias])
 
-            if (Object.keys(newErrors).every(key => !key.startsWith('photo-'))) {
-                delete newErrors.photos;
-            }
+  // Get English sex labels
+  const sexLabels = useMemo(() => {
+    if (!sexData) return null
+    return sexData.Sexe.find((s) => s.Language === "English") || sexData.Sexe[0]
+  }, [sexData])
 
-            return newErrors;
-        });
-    };
+  // Design System Color Palette (from documentation)
+  const stepColors: Record<string, string> = {
+    login: "#ec4899",       // pink-500
+    geolocation: "#22c55e", // green-500
+    sex: "#eab308",         // yellow-500
+    age: "#ec4899",         // pink-500
+    communication: "#ef4444", // red-500
+    physical: "#ec4899",    // pink-500
+    family: "#3b82f6",      // blue-500
+    social: "#d97706",      // amber-600
+    work: "#eab308",        // yellow-500
+    intro: "#ec4899",       // pink-500
+    activity: "#d97706",    // amber-600
+    photo: "#3b82f6",       // blue-500
+    avatar: "#06b6d4",      // cyan-500
+    confirmation: "#22c55e", // green-500
+  }
 
-    const handleDrop = (index: number, e: React.DragEvent<HTMLDivElement>) => {
-        e.preventDefault();
-        e.stopPropagation();
+  // Helper to safely get string value (avoid rendering objects)
+  const safeString = (value: any, fallback: string): string => {
+    if (typeof value === "string") return value
+    if (typeof value === "object" && value?.Header) return safeString(value.Header, fallback)
+    return fallback
+  }
 
-        const file = e.dataTransfer.files[0];
-        if (file) {
-            // Validate file type
-            if (!file.type.startsWith('image/')) {
-                setErrors(prev => ({
-                    ...prev,
-                    [`photo-${index}`]: 'Please upload a valid image file',
-                    photos: 'One or more photos are invalid'
-                }));
-                return;
-            }
+  // Auto-scroll icons when step changes
+  useEffect(() => {
+    const activeItem = document.getElementById(`step-icon-${currentStep}`)
+    if (activeItem) {
+      activeItem.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "center"
+      })
+    }
+  }, [currentStep])
 
-            handleFileChange(index, file);
-        }
-    };
-
-    const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-        e.preventDefault();
-        e.stopPropagation();
-    };
-
-    const handleCheckboxChange = (value: string, setter: React.Dispatch<React.SetStateAction<string[]>>) => {
-        setter(prev =>
-            prev.includes(value)
-                ? prev.filter(item => item !== value)
-                : [...prev, value]
-        );
-    };
-
-    const handleAgeRangeChange = (value: string) => {
-        setAgeRanges(prev =>
-            prev.includes(value)
-                ? prev.filter(item => item !== value)
-                : [...prev, value]
-        );
-    };
-
-
-
-    const steps = [
-        { title: "Login and Password", icon: Upload, color: "bg-blue-500" },
-        { title: "Geographically speaking...", icon: MapPin, color: "bg-green-500" },
-        { title: "Your sexual orientation", icon: Heart, color: "bg-pink-500" },
-        { title: "Let's talk about age", icon: Calendar, color: "bg-purple-500" },
-        { title: "It's all about communication", icon: MessageCircle, color: "bg-orange-500" },
-        { title: "Physically, I consider myself...", icon: Ruler, color: "bg-teal-500" },
-        { title: "Let's talk about children", icon: Users, color: "bg-red-500" },
-        { title: "Social", icon: Wine, color: "bg-yellow-500" },
-        { title: "Work Information", icon: Briefcase, color: "bg-indigo-500" },
-        { title: "Activities", icon: Bike, color: "bg-cyan-500" },
-        { title: "Photos", icon: Camera, color: "bg-gray-500" }
+  // Steps definition with design system colors
+  const steps = useMemo(() => {
+    const r = registrationData
+    return [
+      { title: safeString(r?.Login?.Header, "Login and Password"), icon: Upload, color: stepColors.login, key: "login" },
+      { title: safeString(r?.Geolocation?.Header, "Geographically speaking..."), icon: MapPin, color: stepColors.geolocation, key: "geolocation" },
+      { title: safeString(r?.Sex?.Header, "Sexual Orientation"), icon: Heart, color: stepColors.sex, key: "sex" },
+      { title: safeString(r?.Age?.Header, "Age Preferences"), icon: Calendar, color: stepColors.age, key: "age" },
+      { title: safeString(r?.Communication?.Header, "Languages"), icon: MessageCircle, color: stepColors.communication, key: "communication" },
+      { title: safeString(r?.Physical?.Weight?.Header, "Physical Attributes"), icon: Ruler, color: stepColors.physical, key: "physical" },
+      { title: safeString(r?.Family?.Header, "Family Situation"), icon: Users, color: stepColors.family, key: "family" },
+      { title: safeString(r?.Social?.Smoking?.Header, "Social Preferences"), icon: Wine, color: stepColors.social, key: "social" },
+      { title: safeString(r?.Work?.Header, "Work"), icon: Briefcase, color: stepColors.work, key: "work" },
+      { title: safeString(r?.Intro?.Section, "Introduction"), icon: FileText, color: stepColors.intro, key: "intro" },
+      { title: safeString(r?.Activity?.Section, "Activities"), icon: Activity, color: stepColors.activity, key: "activity" },
+      { title: safeString(r?.Photo?.Section, "Photo"), icon: Camera, color: stepColors.photo, key: "photo" },
+      { title: safeString(r?.Avatar?.Section, "Avatar"), icon: User, color: stepColors.avatar, key: "avatar" },
+      { title: "Confirmation", icon: CheckCircle, color: stepColors.confirmation, key: "confirmation" },
     ]
+  }, [registrationData])
 
-    const nextStep = () => {
-        if (currentStep < steps.length - 1) {
-            setCompletedSteps((prev) => Array.from(new Set([...prev, currentStep])))
-            setCurrentStep(currentStep + 1)
+  // Validation errors state
+  const [validationErrors, setValidationErrors] = useState<string[]>([])
+
+  // Strict email regex - requires valid domain with 2+ char TLD
+  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
+
+  // Validation rules for each step
+  const validateStep = (step: number): { valid: boolean; errors: string[] } => {
+    const errors: string[] = []
+
+    switch (step) {
+      case 0: // Login
+        // Alias validation
+        if (!formState.alias.trim()) errors.push("Alias is required")
+        else if (formState.alias.length < 3) errors.push("Alias must be at least 3 characters")
+        else if (!/^[a-zA-Z0-9_-]+$/.test(formState.alias)) errors.push("Alias can only contain letters, numbers, underscore and dash")
+        else if (aliasStatus === "taken") errors.push("This alias is already taken - please choose another")
+        else if (aliasStatus === "checking") errors.push("Please wait while we verify alias availability")
+
+        // Email validation (strict)
+        if (!formState.email.trim()) errors.push("Email is required")
+        else if (!emailRegex.test(formState.email)) errors.push("Please enter a valid email address (e.g. name@example.com)")
+        else if (emailStatus === "taken") errors.push("This email is already registered - please use another or login")
+        else if (emailStatus === "checking") errors.push("Please wait while we verify email availability")
+
+        // Password validation (strong)
+        if (!formState.password.trim()) {
+          errors.push("Password is required")
+        } else {
+          if (formState.password.length < 8) errors.push("Password must be at least 8 characters")
+          if (!/[A-Z]/.test(formState.password)) errors.push("Password needs at least one uppercase letter")
+          if (!/[a-z]/.test(formState.password)) errors.push("Password needs at least one lowercase letter")
+          if (!/[0-9]/.test(formState.password)) errors.push("Password needs at least one number")
         }
+
+        // Name validation
+        if (!formState.firstName.trim()) errors.push("First name is required")
+        else if (formState.firstName.length < 2) errors.push("First name must be at least 2 characters")
+
+        if (!formState.name.trim()) errors.push("Last name is required")
+        else if (formState.name.length < 2) errors.push("Last name must be at least 2 characters")
+
+        // Phone validation (optional but if provided must be valid)
+        if (formState.mobile.trim()) {
+          const cleanPhone = formState.mobile.replace(/[\s\-\(\)]/g, '')
+          if (!/^\+?[0-9]{10,15}$/.test(cleanPhone)) {
+            errors.push("Please enter a valid phone number (10-15 digits)")
+          }
+        }
+        break
+
+      case 1: // Geolocation
+        // Has default value, always valid
+        break
+
+      case 2: // Sex
+        if (!formState.mySex) errors.push("Please select your orientation")
+        if (formState.searchSex.length === 0) errors.push("Please select who you want to meet")
+        break
+
+      case 3: // Age
+        if (!formState.birthYear) errors.push("Birth year is required")
+        else {
+          const year = parseInt(formState.birthYear)
+          const currentYear = new Date().getFullYear()
+          if (year < 1920 || year > currentYear - 18) errors.push("Please enter a valid birth year (18+)")
+        }
+        break
+
+      case 4: // Communication
+        if (formState.languages.length === 0) errors.push("Please select at least one language")
+        break
+
+      case 5: // Physical
+        if (!formState.myWeight) errors.push("Please select your physique")
+        if (!formState.myHeight) errors.push("Please select your height")
+        break
+
+      case 6: // Family
+        // Optional - can skip
+        break
+
+      case 7: // Social
+        if (!formState.mySmoking) errors.push("Please select your smoking preference")
+        if (!formState.myDrinking) errors.push("Please select your drinking preference")
+        break
+
+      case 8: // Work
+        if (!formState.myWorkType) errors.push("Please select your work type")
+        break
+
+      case 9: // Intro
+        if (!formState.introText.trim()) errors.push("Please write a short introduction")
+        else if (formState.introText.length < 20) errors.push("Introduction should be at least 20 characters")
+        break
+
+      case 10: // Activity
+        if (formState.activities.length === 0) errors.push("Please select at least one activity")
+        break
+
+      case 11: // Photo
+        // Optional but recommended
+        break
+
+      case 12: // Avatar
+        // Optional
+        break
+
+      case 13: // Confirmation
+        // Final step, no validation needed
+        break
     }
 
-    const clearStepErrors = (step: number, base: Record<string, string>) => {
-        const keysByStep: Record<number, string[]> = {
-            0: ['alias', 'email', 'password', 'city', 'country'],
-            1: ['location', 'selectedRange'],
-            2: ['mySex', 'searchSex'],
-            3: ['yearOfBirth', 'ageRange'],
-            4: ['languages'],
-            5: ['myWeight', 'searchWeight', 'myHeight', 'searchHeight'],
-            6: ['family'],
-            7: ['mySmoking', 'searchSmoking', 'myDrinking', 'searchDrinking'],
-            8: ['myWork', 'workShift', 'searchWork', 'searchWorkShift'],
-            9: ['myActivity', 'searchActivity'],
-            10: ['photos']
-        }
-        const keys = keysByStep[step] || [];
-        const cleaned = { ...base };
-        keys.forEach(k => {
-            if (k in cleaned) delete cleaned[k];
+    return { valid: errors.length === 0, errors }
+  }
 
-            if (k === 'photos') {
-                Object.keys(cleaned).forEach(key => {
-                    if (key.startsWith('photo-')) {
-                        delete cleaned[key];
-                    }
-                });
-            }
-        });
-        return cleaned;
+  // Check if current step is valid (for button state)
+  const isCurrentStepValid = useMemo(() => {
+    return validateStep(currentStep).valid
+  }, [currentStep, formState])
+
+  const nextStep = () => {
+    const validation = validateStep(currentStep)
+    
+    if (!validation.valid) {
+      setValidationErrors(validation.errors)
+      return
     }
 
-    const validateStep = (step: number) => {
-        let newErrors: Record<string, string> = {}
-
-        switch (step) {
-            case 0: {
-                // Account info
-                if (!alias.trim()) newErrors.alias = 'Alias is required'
-                const emailRegex = /[^\s@]+@[^\s@]+\.[^\s@]+/
-                if (!email.trim()) newErrors.email = 'Email is required'
-                else if (!emailRegex.test(email)) newErrors.email = 'Please enter a valid email'
-                if (!password) newErrors.password = 'Password is required'
-                else if (password.length < 8) newErrors.password = 'Password must be at least 8 characters'
-                if (!address1.trim()) newErrors.address1 = 'Address is required'
-                if (!city.trim()) newErrors.city = 'City is required'
-                if (!state.trim()) newErrors.state = 'State/Province is required'
-                if (!country.trim()) newErrors.country = 'Country is required'
-                if (!postalCode.trim()) newErrors.postalCode = 'Postal code is required'
-                break
-            }
-            case 1: {
-                // Location
-                if (!selectedRange) {
-                    newErrors.selectedRange = 'Please select a search radius'
-                }
-                break
-            }
-            case 2: {
-                // Gender preferences
-                if (!mySex) newErrors.mySex = 'Please select your gender'
-                if (!Array.isArray(searchSex) || searchSex.length === 0) {
-                    newErrors.searchSex = 'Please select who you are looking for'
-                }
-                break
-            }
-            case 3: {
-
-                break
-            }
-            case 4: {
-                // Languages
-                if (!languages || languages.length === 0) newErrors.languages = 'Please select at least one language'
-                break
-            }
-            case 5: {
-                // Weight check
-
-                break;
-            }
-            case 6: {
-                // Family situation
-
-                break
-            }
-            case 7: {
-                // Social preferences
-                const mySmokingVal = typeof mySmoking === 'string' ? mySmoking.trim() : mySmoking;
-                const myDrinkingVal = typeof myDrinking === 'string' ? myDrinking.trim() : myDrinking;
-                const searchSmokingVals = Array.isArray(searchSmoking)
-                    ? searchSmoking.filter(v => (typeof v === 'string' ? v.trim() : v))
-                    : [];
-                const searchDrinkingVals = Array.isArray(searchDrinking)
-                    ? searchDrinking.filter(v => (typeof v === 'string' ? v.trim() : v))
-                    : [];
-
-                if (!mySmokingVal) newErrors.mySmoking = 'Please select your smoking preference';
-                if (!smokingDealBreaker && searchSmokingVals.length === 0)
-                    newErrors.searchSmoking = 'Please select at least one smoking preference';
-
-                if (!myDrinkingVal) newErrors.myDrinking = 'Please select your drinking preference';
-                if (!drinkingDealBreaker && searchDrinkingVals.length === 0)
-                    newErrors.searchDrinking = 'Please select at least one drinking preference';
-                break;
-            }
-
-            case 8: {
-                // Work information
-
-                break
-            }
-            case 9: {
-                // Activities
-
-                break
-            }
-            case 10: {
-                // Photos
-                const photoErrors: Record<string, string> = {};
-                let hasValidPhoto = false;
-                let hasAnyPhoto = false;
-
-                photos.forEach((photo, index) => {
-                    if (!photo.file && !photo.MediaLink) {
-                        photoErrors[`photo-${index}`] = 'Photo is required';
-                    } else {
-                        hasAnyPhoto = true;
-                        if (photo.file) {
-                            // Validate file type
-                            if (!photo.file.type.startsWith('image/')) {
-                                photoErrors[`photo-${index}`] = 'Invalid image format';
-                                return;
-                            }
-
-                        }
-                        hasValidPhoto = true;
-                    }
-                });
-
-                if (!hasAnyPhoto) {
-                    newErrors.photos = 'Please upload at least one photo';
-                } else if (!hasValidPhoto) {
-                    newErrors.photos = 'Please fix the errors in your photos';
-                    Object.assign(newErrors, photoErrors);
-                } else {
-                    setErrors(prev => {
-                        const newErrors = { ...prev };
-                        Object.keys(newErrors).forEach(key => {
-                            if (key.startsWith('photo-') || key === 'photos') {
-                                delete newErrors[key];
-                            }
-                        });
-                        return newErrors;
-                    });
-                }
-                break
-            }
-            default:
-                break
-        }
-
-        setErrors(prev => ({ ...clearStepErrors(step, prev), ...newErrors }))
-        return Object.keys(newErrors).length === 0
+    setValidationErrors([])
+    if (currentStep < steps.length - 1) {
+      setCompletedSteps([...completedSteps, currentStep])
+      setCurrentStep(currentStep + 1)
     }
+  }
 
-    const handleNext = () => {
-        if (validateStep(currentStep)) {
-            nextStep()
-        }
+  const prevStep = () => {
+    setValidationErrors([])
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1)
     }
+  }
 
-    const validate = () => {
-        const newErrors: Record<string, string> = {}
+  const updateForm = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setFormState((prev) => ({ ...prev, [key]: value }))
+  }
 
-        if (!alias.trim()) newErrors.alias = 'Alias is required'
-        const emailRegex = /[^\s@]+@[^\s@]+\.[^\s@]+/
-        if (!email.trim() || !emailRegex.test(email)) newErrors.email = 'Valid email is required'
-        if (!password || password.length < 8) newErrors.password = 'Password must be at least 8 characters'
+  const toggleArrayValue = (key: keyof FormState, value: string | number) => {
+    setFormState((prev) => {
+      const arr = prev[key] as (string | number)[]
+      if (arr.includes(value)) {
+        return { ...prev, [key]: arr.filter((v) => v !== value) }
+      }
+      return { ...prev, [key]: [...arr, value] }
+    })
+  }
 
-        // Range validations
+  // Photo upload handlers
+  const handlePhotoChange = (slotIndex: number, file: File | null) => {
+    setFormState((prev) => {
+      const newPhotos = [...prev.photos]
+      if (file) {
+        newPhotos[slotIndex] = {
+          ...newPhotos[slotIndex],
+          file,
+          preview: URL.createObjectURL(file),
+        }
+      } else {
+        if (newPhotos[slotIndex].preview) {
+          URL.revokeObjectURL(newPhotos[slotIndex].preview!)
+        }
+        newPhotos[slotIndex] = {
+          ...newPhotos[slotIndex],
+          file: null,
+          preview: null,
+        }
+      }
+      return { ...prev, photos: newPhotos }
+    })
+  }
 
-        setErrors(newErrors)
-        return Object.keys(newErrors).length === 0
+  const handleSubmit = async () => {
+    setIsSubmitting(true)
+    setSubmitError(null)
+    
+    try {
+      // Build the registration payload (JSON for AddMember API)
+      const payload = {
+        alias: formState.alias,
+        email: formState.email,
+        password: formState.password,
+        name: formState.name,
+        firstName: formState.firstName,
+        address: formState.address,
+        city: formState.city,
+        state: formState.state,
+        zipCode: formState.zipCode,
+        mobile: formState.mobile,
+        searchRadius: formState.searchRadius,
+        mySex: formState.mySex,
+        searchSex: formState.searchSex,
+        birthYear: parseInt(formState.birthYear),
+        preferredAgeMin: formState.preferredAgeMin,
+        preferredAgeMax: formState.preferredAgeMax,
+        languages: formState.languages,
+        myWeight: formState.myWeight,
+        searchWeight: formState.searchWeight,
+        myHeight: formState.myHeight,
+        searchHeight: formState.searchHeight,
+        familyOptions: formState.familyOptions,
+        mySmoking: formState.mySmoking,
+        searchSmoking: formState.searchSmoking,
+        myDrinking: formState.myDrinking,
+        searchDrinking: formState.searchDrinking,
+        myWorkType: formState.myWorkType,
+        myWorkShift: formState.myWorkShift,
+        searchWorkType: formState.searchWorkType,
+        searchWorkShift: formState.searchWorkShift,
+        introText: formState.introText,
+        activities: formState.activities,
+      }
+
+      console.log("Submitting registration:", payload)
+
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+
+      const data = await res.json()
+      console.log("Registration response:", data)
+
+      if (data.success && data.MBR_ID) {
+        // Registration successful!
+        setSubmitSuccess(true)
+        
+        // Wait a moment to show success message, then redirect to matches
+        setTimeout(() => {
+          window.location.href = "/matches"
+        }, 2000)
+      } else {
+        // Registration failed
+        const errorMsg = data.message || data.errors?.alias?.[0] || data.errors?.email?.[0] || "Registration failed. Please try again."
+        setSubmitError(errorMsg)
+      }
+    } catch (e: any) {
+      console.error("Registration failed:", e)
+      setSubmitError(e?.message || "Registration failed. Please check your connection and try again.")
+    } finally {
+      setIsSubmitting(false)
     }
+  }
 
-    const handleSubmit = async () => {
-        if (!validate()) return
-        const payload = {
-            alias,
-            email,
-            password,
-            address1,
-            address2,
-            city,
-            state,
-            country,
-            postal_code: postalCode,
-
-            search_radius: selectedRange,
-
-            my_sex: mySex === '' ? null : mySex,
-            search_sex: searchSex.length === 0 ? null : searchSex,
-
-            year_of_birth: yearOfBirth === "" ? null : yearOfBirth,
-            minAge: minAge,
-            maxAge: maxAge,
-
-            languages,
-
-            my_weight: myWeight.length === 0 ? null : myWeight,
-            search_weight: searchWeight.length === 0 ? null : searchWeight,
-            my_height: myHeight.length === 0 ? null : myHeight,
-            search_height: searchHeight.length === 0 ? null : searchHeight,
-
-            i_want_kid: iWantKid,
-            they_want_kid: theyWantKid,
-            i_have_kid: iHaveKid,
-            they_have_kid: theyHaveKid,
-
-            my_smoking: mySmoking || null,
-            search_smoking: searchSmoking,
-            smoking_deal_breaker: smokingDealBreaker,
-
-            my_drinking: myDrinking || null,
-            search_drinking: searchDrinking,
-            drinking_deal_breaker: drinkingDealBreaker,
-
-            my_work: myWork === "" ? null : myWork,
-            work_shift: workShift.length === 0 ? null : workShift,
-            search_work: searchWork.length === 0 ? null : searchWork,
-            search_work_shift: searchWorkShift.length === 0 ? null : searchWorkShift,
-
-
-            my_activity: myActivity.length === 0 ? null : myActivity,
-            search_activity: searchActivity.length === 0 ? null : searchActivity,
-
-            photos: photos.map(p => p.MediaLink),
-        }
-
-        try {
-            const res: any = await apiCall('post', '/register', payload)
-            console.log('Registration response:', res?.data ?? res)
-        } catch (e: any) {
-            console.error('Registration error', e)
-        }
+  // ===================== STEP RENDERERS =====================
+  const renderLoginStep = () => {
+    const labels = registrationData?.Login
+    
+    // Status indicator component
+    const StatusIndicator = ({ status, messages }: { status: string; messages: { checking: string; available: string; taken: string; invalid: string } }) => {
+      if (status === "idle") return null
+      
+      const config = {
+        checking: { icon: <Loader2 className="w-4 h-4 animate-spin" />, color: "text-gray-500", text: messages.checking },
+        available: { icon: <Check className="w-4 h-4" />, color: "text-green-600", text: messages.available },
+        taken: { icon: <span className="text-sm">✕</span>, color: "text-red-600", text: messages.taken },
+        invalid: { icon: <span className="text-sm">⚠</span>, color: "text-amber-600", text: messages.invalid },
+      }[status] || null
+      
+      if (!config) return null
+      
+      return (
+        <div className={`flex items-center gap-1 mt-1 text-sm ${config.color}`}>
+          {config.icon}
+          <span>{config.text}</span>
+        </div>
+      )
     }
+    
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <div className="col-span-2">
+            <Label className="text-sm font-medium text-gray-700">{labels?.Alias || "Your Alias"}</Label>
+            <Input
+              value={formState.alias}
+              onChange={(e) => updateForm("alias", e.target.value)}
+              placeholder="Enter your alias"
+              className={`mt-1 ${
+                aliasStatus === "available" ? "border-green-500 focus:border-green-500" :
+                aliasStatus === "taken" || aliasStatus === "invalid" ? "border-red-500 focus:border-red-500" : ""
+              }`}
+            />
+            <StatusIndicator 
+              status={aliasStatus} 
+              messages={{
+                checking: "Checking availability...",
+                available: "Alias is available!",
+                taken: "This alias is already taken",
+                invalid: "Invalid alias format"
+              }} 
+            />
+          </div>
+          <div className="col-span-2">
+            <Label className="text-sm font-medium text-gray-700">{labels?.Courriel || "Email"}</Label>
+            <Input
+              type="email"
+              value={formState.email}
+              onChange={(e) => updateForm("email", e.target.value)}
+              placeholder="your@email.com"
+              className={`mt-1 ${
+                emailStatus === "available" ? "border-green-500 focus:border-green-500" :
+                emailStatus === "taken" || emailStatus === "invalid" ? "border-red-500 focus:border-red-500" : ""
+              }`}
+            />
+            <StatusIndicator 
+              status={emailStatus} 
+              messages={{
+                checking: "Verifying email...",
+                available: "Email is available!",
+                taken: "This email is already registered",
+                invalid: "Please enter a valid email"
+              }} 
+            />
+          </div>
+          <div className="col-span-2">
+            <Label className="text-sm font-medium text-gray-700">{labels?.PWD || "Password"}</Label>
+            <Input
+              type="password"
+              value={formState.password}
+              onChange={(e) => updateForm("password", e.target.value)}
+              placeholder="Create a secure password"
+              className="mt-1"
+            />
+          </div>
+          <div>
+            <Label className="text-sm font-medium text-gray-700">{labels?.FirstName || "First name"}</Label>
+            <Input
+              value={formState.firstName}
+              onChange={(e) => updateForm("firstName", e.target.value)}
+              className="mt-1"
+            />
+          </div>
+          <div>
+            <Label className="text-sm font-medium text-gray-700">{labels?.Name || "Name"}</Label>
+            <Input
+              value={formState.name}
+              onChange={(e) => updateForm("name", e.target.value)}
+              className="mt-1"
+            />
+          </div>
+          <div className="col-span-2">
+            <Label className="text-sm font-medium text-gray-700">{labels?.Address1 || "Address"}</Label>
+            <Input
+              value={formState.address}
+              onChange={(e) => updateForm("address", e.target.value)}
+              className="mt-1"
+            />
+          </div>
+          <div>
+            <Label className="text-sm font-medium text-gray-700">{labels?.City || "City"}</Label>
+            <Input
+              value={formState.city}
+              onChange={(e) => updateForm("city", e.target.value)}
+              className="mt-1"
+            />
+          </div>
+          <div>
+            <Label className="text-sm font-medium text-gray-700">{labels?.State || "State"}</Label>
+            <Input
+              value={formState.state}
+              onChange={(e) => updateForm("state", e.target.value)}
+              className="mt-1"
+            />
+          </div>
+          <div>
+            <Label className="text-sm font-medium text-gray-700">{labels?.ZipCode || "Zip"}</Label>
+            <Input
+              value={formState.zipCode}
+              onChange={(e) => updateForm("zipCode", e.target.value)}
+              className="mt-1"
+            />
+          </div>
+          <div>
+            <Label className="text-sm font-medium text-gray-700">{labels?.Mobile || "Mobile"}</Label>
+            <Input
+              value={formState.mobile}
+              onChange={(e) => updateForm("mobile", e.target.value)}
+              className="mt-1"
+            />
+          </div>
+        </div>
+      </div>
+    )
+  }
 
-    const prevStep = () => {
-        if (currentStep > 0) {
-            setCurrentStep(currentStep - 1)
-        }
-    }
+  const renderGeolocationStep = () => {
+    const geo = registrationData?.Geolocation
+    const ranges = geo?.Range || []
+    const rangeValues = ranges.map((r) => r.Range)
+    const unit = ranges[0]?.Range_Measure || "km"
 
-    const renderStepContent = () => {
-        switch (currentStep) {
-            case 0:
-                return (
-                    <div
-                        className="min-h-screen flex items-center justify-center p-6"
-                    >
-                        <div
-                            className="w-full max-w-md rounded-2xl shadow-lg p-8 space-y-6"
-                            style={{ backgroundColor: "white", border: "4px solid AliceBlue" }}
-                        >
+    return (
+      <div className="space-y-8">
+        <div className="text-center">
+          <p className="text-gray-500 text-sm mb-2">{geo?.Range_Header || "Selected search radius:"}</p>
+          <p className="text-5xl sm:text-6xl font-bold text-gray-900">
+            {formState.searchRadius} <span className="text-3xl sm:text-4xl">{unit}</span>
+          </p>
+        </div>
+        <div className="px-2">
+          <Slider
+            value={[formState.searchRadius]}
+            min={rangeValues[0] || 25}
+            max={rangeValues[rangeValues.length - 1] || 200}
+            step={25}
+            onValueChange={([val]) => updateForm("searchRadius", val)}
+            className="py-4"
+          />
+          <div className="flex justify-between mt-2">
+            {rangeValues.map((val) => (
+              <button
+                key={val}
+                onClick={() => updateForm("searchRadius", val)}
+                className={`text-sm transition-colors ${
+                  formState.searchRadius === val ? "font-semibold" : "text-gray-400 hover:text-gray-600"
+                }`}
+                style={formState.searchRadius === val ? { color: steps[currentStep]?.color } : {}}
+              >
+                {val}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    )
+  }
 
-                            {/* Inputs */}
-                            <div className="space-y-4">
-                                <div>
-                                    <Label htmlFor="alias" className="text-sm font-medium text-gray-700">
-                                        Alias Name
-                                    </Label>
-                                    <Input
-                                        id="alias"
-                                        placeholder="Enter your alias"
-                                        className="mt-1 text-gray-900"
-                                        style={{ backgroundColor: "AliceBlue" }}
-                                        value={alias}
-                                        onChange={(e) => setAlias(e.target.value)}
-                                    />
-                                    {errors.alias && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.alias}</p>
-                                    )}
-                                </div>
+  const renderSexStep = () => {
+    if (!sexLabels) return <div>Loading...</div>
+    const mySexOptions = [
+      { key: "male", label: sexLabels.MySex_Male },
+      { key: "female", label: sexLabels.MySex_Female },
+      { key: "trans", label: sexLabels.MySex_Trans },
+      { key: "bi", label: sexLabels.MySex_Bi },
+    ]
+    const searchSexOptions = [
+      { key: "male", label: sexLabels.MySearch_Male },
+      { key: "female", label: sexLabels.MySearch_Female },
+      { key: "trans", label: sexLabels.MySearch_Trans },
+      { key: "bi", label: sexLabels.MySearch_Bi },
+    ]
+    const stepColor = steps[currentStep]?.color || "#eab308"
 
-                                <div>
-                                    <Label htmlFor="email" className="text-sm font-medium text-gray-700">
-                                        Email Address
-                                    </Label>
-                                    <Input
-                                        id="email"
-                                        type="email"
-                                        placeholder="Enter your email"
-                                        className="mt-1 text-gray-900"
-                                        style={{ backgroundColor: "AliceBlue" }}
-                                        value={email}
-                                        onChange={(e) => setEmail(e.target.value)}
-                                    />
-                                    {errors.email && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.email}</p>
-                                    )}
-                                </div>
+    return (
+      <div className="space-y-6">
+        <div className="space-y-3">
+          <h3 className="font-semibold text-gray-800 text-sm">{sexLabels.HeaderText}</h3>
+          <RadioGroup value={formState.mySex} onValueChange={(v) => updateForm("mySex", v)}>
+            {mySexOptions.map((opt) => (
+              <div
+                key={opt.key}
+                className={`flex items-center space-x-3 p-3 sm:p-4 rounded-xl border-2 transition-all cursor-pointer ${
+                  formState.mySex === opt.key ? "" : "border-gray-100 hover:border-gray-200"
+                }`}
+                style={formState.mySex === opt.key ? { borderColor: stepColor, backgroundColor: `${stepColor}20` } : {}}
+                onClick={() => updateForm("mySex", opt.key)}
+              >
+                <RadioGroupItem value={opt.key} id={`mySex-${opt.key}`} />
+                <Label htmlFor={`mySex-${opt.key}`} className="cursor-pointer flex-1 text-sm sm:text-base">{opt.label}</Label>
+              </div>
+            ))}
+          </RadioGroup>
+        </div>
+        <div className="space-y-3 pt-4 border-t">
+          <h3 className="font-semibold text-gray-800 text-sm">{sexLabels.SearchText}</h3>
+          {searchSexOptions.map((opt) => (
+            <div
+              key={opt.key}
+              className={`flex items-center space-x-3 p-3 sm:p-4 rounded-xl border-2 transition-all cursor-pointer ${
+                formState.searchSex.includes(opt.key) ? "" : "border-gray-100 hover:border-gray-200"
+              }`}
+              style={formState.searchSex.includes(opt.key) ? { borderColor: stepColor, backgroundColor: `${stepColor}20` } : {}}
+              onClick={() => toggleArrayValue("searchSex", opt.key)}
+            >
+              <Checkbox
+                id={`searchSex-${opt.key}`}
+                checked={formState.searchSex.includes(opt.key)}
+                onCheckedChange={() => toggleArrayValue("searchSex", opt.key)}
+              />
+              <Label htmlFor={`searchSex-${opt.key}`} className="cursor-pointer flex-1 text-sm sm:text-base">{opt.label}</Label>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
 
-                                <div>
-                                    <Label
-                                        htmlFor="password"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Password
-                                    </Label>
-                                    <Input
-                                        id="password"
-                                        type="password"
-                                        placeholder="Create a secure password"
-                                        className="mt-1 text-gray-900"
-                                        style={{ backgroundColor: "AliceBlue" }}
-                                        value={password}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                    />
-                                    {errors.password && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.password}</p>
-                                    )}
-                                </div>
+  const renderAgeStep = () => {
+    const age = registrationData?.Age
+    const options = age?.Option || []
+    const stepColor = steps[currentStep]?.color || "#ec4899"
 
-                                <div>
-                                    <Label htmlFor="name" className="text-sm font-medium text-gray-700">
-                                        Name
-                                    </Label>
-                                    <Input
-                                        id="name"
-                                        placeholder="Enter your name"
-                                        className="mt-1 text-gray-900"
-                                        style={{ backgroundColor: "AliceBlue" }}
-                                        value={name}
-                                        onChange={(e) => setName(e.target.value)}
-                                    />
-                                    {errors.name && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.name}</p>
-                                    )}
-                                </div>
+    return (
+      <div className="space-y-6">
+        <div className="space-y-3">
+          <Label className="font-semibold text-gray-800 text-sm">{age?.MyAge || "Year of birth?"}</Label>
+          <Input
+            type="number"
+            value={formState.birthYear}
+            onChange={(e) => updateForm("birthYear", e.target.value)}
+            placeholder="1990"
+            min="1920"
+            max="2010"
+            className="h-12 text-lg text-center rounded-xl"
+          />
+        </div>
+        <div className="space-y-3 pt-4 border-t">
+          <h3 className="font-semibold text-gray-800 text-sm">{age?.SubHeader || "I would like to meet someone whose age is..."}</h3>
+          <RadioGroup
+            value={`${formState.preferredAgeMin}-${formState.preferredAgeMax}`}
+            onValueChange={(v) => {
+              const [min, max] = v.split("-").map(Number)
+              updateForm("preferredAgeMin", min)
+              updateForm("preferredAgeMax", max)
+            }}
+          >
+            {options.map((opt) => {
+              const isSelected = formState.preferredAgeMin === opt.Min && formState.preferredAgeMax === opt.Max
+              return (
+                <div
+                  key={opt.desc}
+                  className={`flex items-center space-x-3 p-3 sm:p-4 rounded-xl border-2 transition-all cursor-pointer ${
+                    isSelected ? "" : "border-gray-100 hover:border-gray-200"
+                  }`}
+                  style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}20` } : {}}
+                  onClick={() => {
+                    updateForm("preferredAgeMin", opt.Min)
+                    updateForm("preferredAgeMax", opt.Max)
+                  }}
+                >
+                  <RadioGroupItem value={`${opt.Min}-${opt.Max}`} id={`age-${opt.Min}`} />
+                  <Label htmlFor={`age-${opt.Min}`} className="cursor-pointer flex-1 text-sm sm:text-base">{opt.desc}</Label>
+                </div>
+              )
+            })}
+          </RadioGroup>
+        </div>
+      </div>
+    )
+  }
 
-                                <div>
-                                    <Label
-                                        htmlFor="firstName"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        First Name
-                                    </Label>
-                                    <Input
-                                        id="firstName"
-                                        placeholder="Enter your first name"
-                                        className="mt-1 text-gray-900"
-                                        style={{ backgroundColor: "AliceBlue" }}
-                                        value={firstName}
-                                        onChange={(e) => setFirstName(e.target.value)}
-                                    />
-                                    {errors.firstName && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.firstName}</p>
-                                    )}
-                                </div>
+  const renderCommunicationStep = () => {
+    const languages = languageData?.language || []
+    const stepColor = steps[currentStep]?.color || "#EF4444"
 
-                                <div>
-                                    <Label
-                                        htmlFor="mobile"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Mobile
-                                    </Label>
-                                    <Input
-                                        id="mobile"
-                                        placeholder="Enter your mobile number"
-                                        className="mt-1 text-gray-900"
-                                        style={{ backgroundColor: "AliceBlue" }}
-                                        value={mobile}
-                                        onChange={(e) => setMobile(e.target.value)}
-                                    />
-                                    {errors.mobile && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.mobile}</p>
-                                    )}
-                                </div>
+    return (
+      <div className="space-y-4">
+        <p className="text-gray-600 text-sm text-center">
+          {registrationData?.Communication?.LanguageCaption || "Select languages you speak"}
+        </p>
+        <div className="grid grid-cols-2 gap-2 max-h-72 overflow-y-auto">
+          {languages.map((lang) => {
+            const isSelected = formState.languages.includes(lang.ISO_Code)
+            return (
+              <div
+                key={lang.ISO_Code || lang.Language}
+                className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
+                  isSelected ? "" : "border-gray-100 hover:border-gray-200"
+                }`}
+                style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}10` } : {}}
+                onClick={() => toggleArrayValue("languages", lang.ISO_Code)}
+              >
+                <Checkbox checked={isSelected} onCheckedChange={() => toggleArrayValue("languages", lang.ISO_Code)} />
+                <span className="text-sm">{lang.InUnicode?.trim() || lang.Language}</span>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
 
-                                <div>
-                                    <Label htmlFor="address1"
-                                        className="text-gray-800">Address 1</Label>
-                                    <Input id="address1" style={{ backgroundColor: "AliceBlue" }} placeholder="1425 Rue Saint-Denis" className="bg-white text-gray-900" value={address1} onChange={(e) => setAddress1(e.target.value)} />
-                                    {errors.address1 && <p className="mt-1 text-sm text-red-600">{errors.address1}</p>}
-                                </div>
-                                <div>
-                                    <Label htmlFor="address2"
-                                        className="text-gray-800">Address 2</Label>
-                                    <Input id="address2" style={{ backgroundColor: "AliceBlue" }} placeholder="Apartment, studio, or floor" className="bg-white text-gray-900" value={address2} onChange={(e) => setAddress2(e.target.value)} />
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <Label htmlFor="city"
-                                            className="text-gray-800">City</Label>
-                                        <Input id="city" style={{ backgroundColor: "AliceBlue" }} placeholder="Montr├⌐al" className="bg-white text-gray-900" value={city} onChange={(e) => setCity(e.target.value)} />
-                                        {errors.city && <p className="mt-1 text-sm text-red-600">{errors.city}</p>}
-                                    </div>
-                                    <div>
-                                        <Label htmlFor="state"
-                                            className="text-gray-800">State/Province</Label>
-                                        <Input id="state" style={{ backgroundColor: "AliceBlue" }} placeholder="Quebec" className="bg-white text-gray-900" value={state} onChange={(e) => setState(e.target.value)} />
-                                        {errors.state && <p className="mt-1 text-sm text-red-600">{errors.state}</p>}
-                                    </div>
-                                    <div>
-                                        <Label htmlFor="country"
-                                            className="text-gray-800">Country</Label>
-                                        <Input id="country" style={{ backgroundColor: "AliceBlue" }} placeholder="CANADA" className="bg-white text-gray-900" value={country} onChange={(e) => setCountry(e.target.value)} />
-                                        {errors.country && <p className="mt-1 text-sm text-red-600">{errors.country}</p>}
-                                    </div>
-                                    <div>
-                                        <Label htmlFor="postalCode"
-                                            className="text-gray-800">Postal Code</Label>
-                                        <Input id="postalCode" style={{ backgroundColor: "AliceBlue" }} placeholder="H2X3K4" className="bg-white text-gray-900" value={postalCode} onChange={(e) => setPostalCode(e.target.value)} />
-                                        {errors.postalCode && <p className="mt-1 text-sm text-red-600">{errors.postalCode}</p>}
-                                    </div>
+  const renderPhysicalStep = () => {
+    const physical = registrationData?.Physical
+    const weightOptions = physical?.MyWeight?.Option || []
+    const heightOptions = physical?.MyHeight?.Option || []
 
-                                </div>
-                            </div>
-                        </div>
+    return (
+      <div className="space-y-5">
+        <div className="space-y-3">
+          <h3 className="font-semibold text-gray-800">{physical?.MyWeight?.Header || "My physique"}</h3>
+          <RadioGroup value={formState.myWeight} onValueChange={(v) => updateForm("myWeight", v)}>
+            <div className="grid grid-cols-2 gap-2">
+              {weightOptions.map((opt) => (
+                <div key={opt.Desc} className="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-50 border border-transparent hover:border-gray-200">
+                  <RadioGroupItem value={opt.Desc} id={`myWeight-${opt.Desc}`} />
+                  <Label htmlFor={`myWeight-${opt.Desc}`} className="cursor-pointer text-sm">{opt.Desc}</Label>
+                </div>
+              ))}
+            </div>
+          </RadioGroup>
+        </div>
+        <div className="space-y-3 pt-4 border-t">
+          <h3 className="font-semibold text-gray-800">{physical?.SearchWeight?.Header || "Looking for"}</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {(physical?.SearchWeight?.Option || weightOptions).map((opt) => (
+              <div key={opt.Desc} className="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-50 border border-transparent hover:border-gray-200">
+                <Checkbox
+                  id={`searchWeight-${opt.Desc}`}
+                  checked={formState.searchWeight.includes(opt.Desc)}
+                  onCheckedChange={() => toggleArrayValue("searchWeight", opt.Desc)}
+                />
+                <Label htmlFor={`searchWeight-${opt.Desc}`} className="cursor-pointer text-sm">{opt.Desc}</Label>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="space-y-3 pt-4 border-t">
+          <h3 className="font-semibold text-gray-800">{physical?.MyHeight?.Header || "My height"}</h3>
+          <RadioGroup value={formState.myHeight} onValueChange={(v) => updateForm("myHeight", v)}>
+            <div className="space-y-2">
+              {heightOptions.map((opt) => (
+                <div key={opt.Desc} className="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-50 border border-transparent hover:border-gray-200">
+                  <RadioGroupItem value={opt.Desc} id={`myHeight-${opt.Desc}`} />
+                  <Label htmlFor={`myHeight-${opt.Desc}`} className="cursor-pointer text-sm">{opt.Desc}</Label>
+                </div>
+              ))}
+            </div>
+          </RadioGroup>
+        </div>
+        <div className="space-y-3 pt-4 border-t">
+          <h3 className="font-semibold text-gray-800">{physical?.SearchHeight?.Header || "Looking for height"}</h3>
+          <div className="space-y-2">
+            {(physical?.SearchHeight?.Option || heightOptions).map((opt) => (
+              <div key={opt.Desc} className="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-50 border border-transparent hover:border-gray-200">
+                <Checkbox
+                  id={`searchHeight-${opt.Desc}`}
+                  checked={formState.searchHeight.includes(opt.Desc)}
+                  onCheckedChange={() => toggleArrayValue("searchHeight", opt.Desc)}
+                />
+                <Label htmlFor={`searchHeight-${opt.Desc}`} className="cursor-pointer text-sm">{opt.Desc}</Label>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    )
+  }
 
+  const renderFamilyStep = () => {
+    const family = registrationData?.Family
+    const options = family?.Option || []
+    const stepColor = steps[currentStep]?.color || "#3B82F6"
+
+    return (
+      <div className="space-y-4">
+        <p className="text-gray-600 text-sm text-center">Select all that apply</p>
+        <div className="space-y-3">
+          {options.map((opt) => {
+            const isSelected = formState.familyOptions.includes(opt.Desc)
+            return (
+              <div
+                key={opt.Desc}
+                className={`flex items-center space-x-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                  isSelected ? "" : "border-gray-100 hover:border-gray-200"
+                }`}
+                style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}10` } : {}}
+                onClick={() => toggleArrayValue("familyOptions", opt.Desc)}
+              >
+                <Checkbox checked={isSelected} onCheckedChange={() => toggleArrayValue("familyOptions", opt.Desc)} />
+                <span className="text-sm">{opt.Desc}</span>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
+
+  const renderSocialStep = () => {
+    const social = registrationData?.Social
+
+    return (
+      <div className="space-y-5">
+        <div className="space-y-3">
+          <h3 className="font-semibold text-gray-800">{social?.MySmoking?.Header || "I consider myself..."}</h3>
+          <RadioGroup value={formState.mySmoking} onValueChange={(v) => updateForm("mySmoking", v)}>
+            {(social?.MySmoking?.Option || []).map((opt) => (
+              <div key={opt.Desc} className="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-50 border border-transparent hover:border-gray-200">
+                <RadioGroupItem value={opt.Desc} id={`mySmoking-${opt.Desc}`} />
+                <Label htmlFor={`mySmoking-${opt.Desc}`} className="cursor-pointer">{opt.Desc}</Label>
+              </div>
+            ))}
+          </RadioGroup>
+        </div>
+        <div className="space-y-3 pt-4 border-t">
+          <h3 className="font-semibold text-gray-800">{social?.SearchSmoking?.Header || "Open to meeting..."}</h3>
+          {(social?.SearchSmoking?.Option || []).map((opt) => (
+            <div key={opt.Desc} className="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-50 border border-transparent hover:border-gray-200">
+              <Checkbox
+                id={`searchSmoking-${opt.Desc}`}
+                checked={formState.searchSmoking.includes(opt.Desc)}
+                onCheckedChange={() => toggleArrayValue("searchSmoking", opt.Desc)}
+              />
+              <Label htmlFor={`searchSmoking-${opt.Desc}`} className="cursor-pointer">{opt.Desc}</Label>
+            </div>
+          ))}
+        </div>
+        <div className="space-y-3 pt-4 border-t">
+          <h3 className="font-semibold text-gray-800">{social?.MyDrinking?.Header || "I drink..."}</h3>
+          <RadioGroup value={formState.myDrinking} onValueChange={(v) => updateForm("myDrinking", v)}>
+            {(social?.MyDrinking?.Option || []).map((opt) => (
+              <div key={opt.Desc} className="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-50 border border-transparent hover:border-gray-200">
+                <RadioGroupItem value={opt.Desc} id={`myDrinking-${opt.Desc}`} />
+                <Label htmlFor={`myDrinking-${opt.Desc}`} className="cursor-pointer">{opt.Desc}</Label>
+              </div>
+            ))}
+          </RadioGroup>
+        </div>
+        <div className="space-y-3 pt-4 border-t">
+          <h3 className="font-semibold text-gray-800">{social?.SearchDrinking?.Header || "Open to meeting..."}</h3>
+          {(social?.SearchDrinking?.Option || []).map((opt) => (
+            <div key={opt.Desc} className="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-50 border border-transparent hover:border-gray-200">
+              <Checkbox
+                id={`searchDrinking-${opt.Desc}`}
+                checked={formState.searchDrinking.includes(opt.Desc)}
+                onCheckedChange={() => toggleArrayValue("searchDrinking", opt.Desc)}
+              />
+              <Label htmlFor={`searchDrinking-${opt.Desc}`} className="cursor-pointer">{opt.Desc}</Label>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  const renderWorkStep = () => {
+    const work = registrationData?.Work
+
+    return (
+      <div className="space-y-5">
+        <div className="space-y-3">
+          <h3 className="font-semibold text-gray-800">{work?.MyWork?.Header || "My job type"}</h3>
+          <RadioGroup value={formState.myWorkType} onValueChange={(v) => updateForm("myWorkType", v)}>
+            <div className="grid grid-cols-2 gap-2">
+              {(work?.MyWork?.Option || []).map((opt) => (
+                <div key={opt.Desc} className="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-50 border border-transparent hover:border-gray-200">
+                  <RadioGroupItem value={opt.Desc} id={`myWorkType-${opt.Desc}`} />
+                  <Label htmlFor={`myWorkType-${opt.Desc}`} className="cursor-pointer text-sm">{opt.Desc}</Label>
+                </div>
+              ))}
+            </div>
+          </RadioGroup>
+        </div>
+        <div className="space-y-3 pt-4 border-t">
+          <h3 className="font-semibold text-gray-800">My work schedule</h3>
+          <RadioGroup value={formState.myWorkShift} onValueChange={(v) => updateForm("myWorkShift", v)}>
+            {(work?.MyWork?.Shift || []).map((opt) => (
+              <div key={opt.Desc} className="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-50 border border-transparent hover:border-gray-200">
+                <RadioGroupItem value={opt.Desc} id={`myWorkShift-${opt.Desc}`} />
+                <Label htmlFor={`myWorkShift-${opt.Desc}`} className="cursor-pointer text-sm">{opt.Desc}</Label>
+              </div>
+            ))}
+          </RadioGroup>
+        </div>
+        <div className="space-y-3 pt-4 border-t">
+          <h3 className="font-semibold text-gray-800">{work?.SearchWork?.Header || "Open to meet..."}</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {(work?.SearchWork?.Option || []).map((opt) => (
+              <div key={opt.Desc} className="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-50 border border-transparent hover:border-gray-200">
+                <Checkbox
+                  id={`searchWorkType-${opt.Desc}`}
+                  checked={formState.searchWorkType.includes(opt.Desc)}
+                  onCheckedChange={() => toggleArrayValue("searchWorkType", opt.Desc)}
+                />
+                <Label htmlFor={`searchWorkType-${opt.Desc}`} className="cursor-pointer text-sm">{opt.Desc}</Label>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  const renderIntroStep = () => {
+    const intro = registrationData?.Intro
+
+    return (
+      <div className="space-y-4">
+        <p className="text-gray-600 text-sm text-center">{intro?.IntroCaption || "Write a short introduction about yourself"}</p>
+        <Textarea
+          value={formState.introText}
+          onChange={(e) => updateForm("introText", e.target.value)}
+          placeholder="Tell potential matches about yourself..."
+          className="min-h-[150px] rounded-xl"
+          maxLength={500}
+        />
+        <p className="text-xs text-gray-500 text-right">{formState.introText.length}/500 characters</p>
+      </div>
+    )
+  }
+
+  const renderActivityStep = () => {
+    const activities = activityData || []
+    const stepColor = steps[currentStep]?.color || "#14B8A6"
+
+    return (
+      <div className="space-y-4">
+        <p className="text-gray-600 text-sm text-center">Select activities you enjoy</p>
+        <div className="grid grid-cols-2 gap-2 max-h-72 overflow-y-auto">
+          {activities.map((act) => {
+            const isSelected = formState.activities.includes(act.Activity_ID)
+            return (
+              <div
+                key={act.Activity_ID}
+                className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
+                  isSelected ? "" : "border-gray-100 hover:border-gray-200"
+                }`}
+                style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}10` } : {}}
+                onClick={() => toggleArrayValue("activities", act.Activity_ID)}
+              >
+                <Checkbox checked={isSelected} onCheckedChange={() => toggleArrayValue("activities", act.Activity_ID)} />
+                <span className="text-sm">{act.Activity_EN}</span>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
+
+  const renderPhotoStep = () => {
+    const stepColor = steps[currentStep]?.color || "#3b82f6"
+
+    return (
+      <div className="space-y-4">
+        <p className="text-gray-600 text-sm text-center mb-4">
+          Upload up to 5 photos to help others get to know you
+        </p>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          {formState.photos.map((photo, index) => (
+            <div key={photo.slot} className="space-y-2">
+              <Label className="text-xs text-gray-600 text-center block">{photo.caption}</Label>
+              <div
+                className={`relative aspect-square rounded-xl border-2 border-dashed transition-all overflow-hidden ${
+                  photo.preview ? "border-solid" : "border-gray-200 hover:border-gray-300"
+                }`}
+                style={photo.preview ? { borderColor: stepColor } : {}}
+              >
+                {photo.preview ? (
+                  <>
+                    <img
+                      src={photo.preview}
+                      alt={photo.caption}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/50 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center">
+                      <label className="cursor-pointer">
+                        <Edit3 className="w-6 h-6 text-white" />
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0]
+                            if (file) handlePhotoChange(index, file)
+                          }}
+                        />
+                      </label>
                     </div>
-                )
-            case 1:
-                return (
-                    <div
-                        className="p-6 rounded-2xl shadow-lg max-w-xl mx-auto"
-                    >
-                        {/* Card */}
-                        <div className="bg-white rounded-xl p-4 shadow-sm">
-                            <Label className="text-gray-700">{locationConfig.Range_Header}</Label>
+                  </>
+                ) : (
+                  <label className="w-full h-full flex flex-col items-center justify-center cursor-pointer p-2">
+                    <Upload className="w-6 h-6 text-gray-400 mb-1" />
+                    <span className="text-xs text-gray-400">Upload</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0]
+                        if (file) handlePhotoChange(index, file)
+                      }}
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-gray-400 text-center">
+          First photo will be your main profile picture
+        </p>
+      </div>
+    )
+  }
 
-                            {/* Slider row */}
-                            <div className="mt-3 flex items-center gap-4">
-                                <input
-                                    type="range"
-                                    min={min}
-                                    max={max}
-                                    step={step}
-                                    name="selectedRange"
-                                    value={selectedRange}
-                                    onChange={(e) => setSelectedRange(Number(e.target.value))}
-                                    aria-label="Search radius"
-                                    className={`w-full h-2 rounded-lg accent-green-500 ${errors.selectedRange ? "border" : ""
-                                        }`}
+  const renderAvatarStep = () => {
+    const stepColor = steps[currentStep]?.color || "#06B6D4"
+    return (
+      <div className="space-y-4">
+        <p className="text-gray-600 text-sm text-center mb-4">Select an avatar to represent you</p>
+        <div className="flex justify-center gap-4 flex-wrap">
+          {["😊", "😎", "🤗", "😄", "🥰", "😇"].map((emoji, i) => (
+            <button
+              key={i}
+              className="w-14 h-14 text-2xl rounded-full border-2 transition-all hover:scale-110"
+              style={{
+                borderColor: formState.avatarSelected ? stepColor : "#e5e7eb",
+                backgroundColor: formState.avatarSelected ? `${stepColor}10` : "transparent"
+              }}
+              onClick={() => updateForm("avatarSelected", true)}
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
+      </div>
+    )
+  }
 
-                                />
-                                <div className="w-20 text-center font-medium text-gray-900">
-                                    {selectedRange} km
-                                </div>
-                            </div>
+  const renderConfirmationStep = () => {
+    const stepColor = steps[currentStep]?.color || "#10B981"
+    const uploadedPhotos = formState.photos.filter(p => p.file).length
 
-                            {/* Tick labels */}
-                            <div className="mt-2 flex justify-between text-xs text-gray-500">
-                                <span>{min}km</span>
-                                <span>{max}km</span>
-                            </div>
-
-                            {/* Quick-select buttons */}
-                            <div className="flex flex-wrap gap-2 mt-4 justify-center">
-                                {locationConfig.Range.map((r) => {
-                                    const active = selectedRange === r.Range;
-                                    return (
-                                        <button
-                                            key={r.Range}
-                                            type="button"
-                                            onClick={() => setSelectedRange(r.Range)}
-                                            className={`px-3 py-1 rounded-full border transition text-sm ${active ? "font-semibold" : "bg-green-500"
-                                                }`}
-                                            style={
-                                                active
-                                                    ? {
-                                                        backgroundColor: "",
-                                                        color: "green",
-                                                        borderColor: "green",
-                                                    }
-                                                    : {
-                                                        backgroundColor: "white",
-                                                        color: "#374151",
-                                                        borderColor: "#D1D5DB",
-                                                    }
-                                            }
-                                        >
-                                            {r.Range} {r.Range_Measure}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-
-                            {/* Error message */}
-                            {errors.selectedRange && (
-                                <p className="mt-2 text-sm text-red-600 font-medium">
-                                    {errors.selectedRange}
-                                </p>
-                            )}
-                        </div>
-                    </div>
-
-                )
-            case 2:
-                return (
-                    <div className="space-y-6 p-6 rounded-2xl shadow-md bg-white">
-
-                        {/* Language selector */}
-                        <div className="text-center mb-4">
-                            <Label className="mr-2 font-medium text-gray-700">Language:</Label>
-                            <select
-                                value={language}
-                                onChange={(e) => setLanguage(e.target.value)}
-                                className="text-gray-800 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-pink-400 focus:outline-none"
-                                style={{
-                                    backgroundColor: "AliceBlue",
-                                    border: "1px solid #ccc",
-                                }}
-                            >
-                                {sexData.map((d) => (
-                                    <option key={d.Language} value={d.Language}>
-                                        {d.Language}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
-                        {currentLangData && (
-                            <div className="space-y-6">
-
-                                {/* My Sex */}
-                                <div>
-                                    <Label className="text-gray-800 font-semibold">{currentLangData.HeaderText}</Label>
-                                    <div className="mt-3 grid grid-cols-2 gap-2">
-                                        {[
-                                            { id: "male", label: currentLangData.MySex_Male },
-                                            { id: "female", label: currentLangData.MySex_Female },
-                                            { id: "trans", label: currentLangData.MySex_Trans },
-                                            { id: "bi", label: currentLangData.MySex_Bi },
-                                        ].map((option, index) => {
-                                            const isSelected = mySex === option.id;
-                                            return (
-                                                <div key={option.id} className="relative">
-                                                    <input
-                                                        type="radio"
-                                                        id={`mysex-${option.id}`}
-                                                        name="mysex"
-                                                        value={option.id}
-                                                        className="peer sr-only"
-                                                        checked={isSelected}
-                                                        onChange={(e) => setMySex(e.target.value)}
-                                                    />
-                                                    <label
-                                                        htmlFor={`mysex-${option.id}`}
-                                                        className="block w-full cursor-pointer rounded-md border border-gray-300 bg-white p-2 text-center text-gray-800
-                             peer-checked:border-pink-500 peer-checked:bg-pink-100 peer-checked:text-black peer-checked:font-semibold"
-                                                    >
-                                                        {option.label}
-                                                    </label>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                    {errors.mySex && <p className="mt-1 text-sm text-red-600">{errors.mySex}</p>}
-                                </div>
-
-                                {/* Search Sex */}
-                                {/* Search Sex */}
-                                <div>
-                                    <Label className="text-gray-800 font-semibold">{currentLangData.SearchText}</Label>
-                                    <div className="mt-3 grid grid-cols-2 gap-2">
-                                        {[
-                                            { id: "male", label: currentLangData.MySearch_Male },
-                                            { id: "female", label: currentLangData.MySearch_Female },
-                                            { id: "trans", label: currentLangData.MySearch_Trans },
-                                            { id: "bi", label: currentLangData.MySearch_Bi },
-                                        ].map((option) => {
-                                            const isSelected = searchSex.includes(option.id);
-                                            return (
-                                                <div key={option.id} className="relative">
-                                                    <input
-                                                        type="checkbox"
-                                                        id={`searchsex-${option.id}`}
-                                                        name="searchsex"
-                                                        value={option.id}
-                                                        className="peer sr-only"
-                                                        checked={isSelected}
-                                                        onChange={(e) => {
-                                                            const value = e.target.value;
-                                                            setSearchSex((prev) =>
-                                                                prev.includes(value)
-                                                                    ? prev.filter((v) => v !== value)
-                                                                    : [...prev, value]
-                                                            );
-                                                        }}
-                                                    />
-                                                    <label
-                                                        htmlFor={`searchsex-${option.id}`}
-                                                        className="block w-full cursor-pointer rounded-md border border-gray-300 bg-white p-2 text-center text-gray-800
-                        peer-checked:border-pink-500 peer-checked:bg-pink-100 peer-checked:text-black peer-checked:font-semibold"
-                                                    >
-                                                        {option.label}
-                                                    </label>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                    {errors.searchSex && <p className="mt-1 text-sm text-red-600">{errors.searchSex}</p>}
-                                </div>
-
-
-                            </div>
-                        )}
-                    </div>
-                )
-            case 3:
-                return (
-                    <div className="space-y-6 rounded-xl p-6 shadow-md">
-                        {/* My Age (Year of Birth) */}
-                        <div className="space-y-2">
-                            <Label htmlFor="yearOfBirth" className="text-gray-800">
-                                {ageConfig.MyAge}
-                            </Label>
-                            <Input
-                                type="number"
-                                id="yearOfBirth"
-                                value={yearOfBirth}
-                                onChange={(e) => setYearOfBirth(e.target.value)}
-                                placeholder="e.g. 1995"
-                                className="bg-white text-black border-gray-300"
-                            />
-                            {errors?.yearOfBirth && (
-                                <p className="mt-1 text-sm text-red-600">{errors.yearOfBirth}</p>
-                            )}
-                        </div>
-
-                        {/* SubHeader */}
-                        <div className="space-y-2">
-                            <Label className="text-gray-800">{ageConfig.SubHeader}</Label>
-                            {errors?.ageRange && (
-                                <p className="mt-1 text-sm text-red-600">{errors.ageRange}</p>
-                            )}
-
-                            {/* Age Options as Checkboxes */}
-                            <div className="mt-2 grid grid-cols-2 gap-2">
-                                {ageConfig.Option.map((option, index) => {
-                                    const value = `${option.Min}-${option.Max}`;
-                                    const isSelected = selectedAgeRanges.includes(value);
-
-                                    return (
-                                        <div key={index} className="relative">
-                                            <Input
-                                                type="checkbox"
-                                                id={`age-${index}`}
-                                                value={value}
-                                                className="peer sr-only"
-                                                checked={isSelected}
-                                                onChange={(e) => {
-                                                    let updated: string[];
-
-                                                    if (e.target.checked) {
-                                                        updated = [...selectedAgeRanges, value];
-                                                    } else {
-                                                        updated = selectedAgeRanges.filter((v) => v !== value);
-                                                    }
-
-                                                    setSelectedAgeRanges(updated);
-
-                                                    if (updated.length > 0) {
-                                                        const allMins = updated.map((r) =>
-                                                            parseInt(r.split("-")[0])
-                                                        );
-                                                        const allMaxs = updated.map((r) =>
-                                                            parseInt(r.split("-")[1])
-                                                        );
-
-                                                        setMinAge(Math.min(...allMins));
-                                                        setMaxAge(Math.max(...allMaxs));
-                                                    } else {
-                                                        setMinAge(null);
-                                                        setMaxAge(null);
-                                                    }
-                                                }}
-                                            />
-                                            <Label
-                                                htmlFor={`age-${index}`}
-                                                className="block w-full cursor-pointer rounded-md border border-gray-300 bg-white p-3 text-center text-gray-800
-                                                         peer-checked:border-pink-600 peer-checked:bg-pink-100 peer-checked:text-black peer-checked:font-semibold"
-                                            >
-                                                {option.desc}
-                                            </Label>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    </div>
-
-                )
-            case 4:
-                return (
-                    <div
-                        className="space-y-6 rounded-xl p-6"
-                    >
-
-                        <div className="space-y-4">
-                            <div>
-                                <Label className="text-white font-semibold">Spoken languages</Label>
-                                {errors.languages && (
-                                    <p className="mt-1 text-sm text-yellow-100">{errors.languages}</p>
-                                )}
-
-                                <div className="mt-2 grid grid-cols-2 gap-2">
-                                    {languagesList.map((lang: LanguageItem, index: number) => (
-                                        <div
-                                            key={`${lang.ISO_Code || lang.Language}-${index}`}
-                                            className="relative"
-                                        >
-                                            <Input
-                                                type="checkbox"
-                                                id={`lang-${lang.ISO_Code || lang.Language}-${index}`}
-                                                value={lang.Language}
-                                                className="peer sr-only"
-                                                checked={languages.includes(lang.Language)}
-                                                onChange={() => handleLanguageChange(lang.Language)}
-                                            />
-                                            <Label
-                                                htmlFor={`lang-${lang.ISO_Code || lang.Language}-${index}`}
-                                                className="block w-full cursor-pointer rounded-md border border-gray-300 bg-white p-3 text-center text-gray-800 peer-checked:border-orange-600 peer-checked:bg-orange-100 peer-checked:text-orange-800 peer-checked:font-semibold"
-                                            >
-                                                {lang.InUnicode.trim() || lang.Language}
-                                            </Label>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                )
-            case 5:
-                return (
-                    <div className="space-y-8">
-                        {/* Weight Section */}
-                        <div className="space-y-4 rounded-lg shadow-md p-6 bg-white">
-                            <div>
-                                <Label className="text-gray-900 font-semibold">My Weight</Label>
-                                <div className="mt-2 grid grid-cols-2 gap-2">
-                                    {weightOptions.map((option, index) => {
-                                        const isSelected = myWeight === option;
-                                        return (
-                                            <div key={index} className="relative">
-                                                <input
-                                                    type="radio"
-                                                    id={`myWeight-${index}`}
-                                                    name="myWeight"
-                                                    value={option}
-                                                    className="peer sr-only"
-                                                    checked={isSelected}
-                                                    onChange={() => setMyWeight(option)}
-                                                />
-                                                <Label
-                                                    htmlFor={`myWeight-${index}`}
-                                                    className="block w-full cursor-pointer rounded-md border border-gray-300 bg-white p-3 text-center text-gray-800
-                        peer-checked:border-green-800 peer-checked:bg-green-100 peer-checked:text-black peer-checked:font-semibold"
-                                                >
-                                                    {option}
-                                                </Label>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-
-                            <div>
-                                <Label className="text-gray-900 font-semibold">
-                                    I'm looking for someone with a physique...
-                                </Label>
-                                <div className="mt-2 grid grid-cols-2 gap-2">
-                                    {weightOptions.map((option, index) => {
-                                        const isSelected = searchWeight.includes(option);
-                                        return (
-                                            <div key={index} className="relative">
-                                                <Input
-                                                    type="checkbox"
-                                                    id={`searchWeight-${index}`}
-                                                    value={option}
-                                                    className="peer sr-only"
-                                                    checked={isSelected}
-                                                    onChange={() => toggleValue(searchWeight, setSearchWeight, option)}
-                                                />
-                                                <Label
-                                                    htmlFor={`searchWeight-${index}`}
-                                                    className="block w-full cursor-pointer rounded-md border border-gray-300 bg-white p-3 text-center text-gray-800
-                           peer-checked:border-green-800 peer-checked:bg-green-100 peer-checked:text-black peer-checked:font-semibold"
-                                                >
-                                                    {option}
-                                                </Label>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Height Section */}
-                        <div className="space-y-4 rounded-lg shadow-md p-6 bg-white">
-                            <div className="text-center">
-                                <h2 className="text-xl font-semibold text-gray-900">Let's talk about height</h2>
-                            </div>
-
-                            <div>
-                                <Label className="text-gray-900 font-semibold">Physically, I am considered...</Label>
-                                <div className="mt-2 grid grid-cols-2 gap-2">
-                                    {heightOptions.map((option, index) => {
-                                        const isSelected = myHeight === option.value;
-                                        return (
-                                            <div key={index} className="relative">
-                                                <input
-                                                    type="radio"
-                                                    id={`myHeight-${index}`}
-                                                    name="myHeight"
-                                                    value={option.value}
-                                                    className="peer sr-only"
-                                                    checked={isSelected}
-                                                    onChange={() => setMyHeight(option.value)}
-                                                />
-                                                <Label
-                                                    htmlFor={`myHeight-${index}`}
-                                                    className="block w-full cursor-pointer rounded-md border border-gray-300 bg-white p-3 text-center text-gray-800
-                        peer-checked:border-green-800 peer-checked:bg-green-100 peer-checked:text-black peer-checked:font-semibold"
-                                                >
-                                                    {option.label}
-                                                </Label>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-
-                            <div>
-                                <Label className="text-gray-900 font-semibold">
-                                    I'm looking for someone who is...
-                                </Label>
-                                <div className="mt-2 grid grid-cols-2 gap-2">
-                                    {heightOptions.map((option, index) => {
-                                        const isSelected = searchHeight.includes(option.value);
-                                        return (
-                                            <div key={index} className="relative">
-                                                <Input
-                                                    type="checkbox"
-                                                    id={`searchHeight-${index}`}
-                                                    value={option.value}
-                                                    className="peer sr-only"
-                                                    checked={isSelected}
-                                                    onChange={() => toggleValue(searchHeight, setSearchHeight, option.value)}
-                                                />
-                                                <Label
-                                                    htmlFor={`searchHeight-${index}`}
-                                                    className="block w-full cursor-pointer rounded-md border border-gray-300 bg-white p-3 text-center text-gray-800
-                           peer-checked:border-green-800 peer-checked:bg-green-100 peer-checked:text-black peer-checked:font-semibold"
-                                                >
-                                                    {option.label}
-                                                </Label>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                )
-            case 6:
-                return (
-                    <div className="space-y-6">
-                        <div className="text-center">
-                            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <Users className="w-8 h-8 text-red-600" />
-                            </div>
-                        </div>
-
-                        <div className="space-y-4">
-                            {/* Family Section */}
-                            <div className="space-y-4 rounded-lg shadow-md p-6 bg-white">
-
-
-                                <div>
-                                    <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        {/* I want children */}
-                                        <div className="relative">
-                                            <Input
-                                                type="checkbox"
-                                                id="iWantKid"
-                                                className="peer sr-only"
-                                                checked={iWantKid}
-                                                onChange={() => setIWantKid(!iWantKid)}
-                                            />
-                                            <Label
-                                                htmlFor="iWantKid"
-                                                className="block cursor-pointer rounded-md border border-gray-300 bg-white p-3 text-center text-gray-800
-                         peer-checked:border-orange-600 peer-checked:bg-orange-100 peer-checked:text-black peer-checked:font-semibold"
-                                            >
-                                                I want to have one or more new children
-                                            </Label>
-                                        </div>
-
-                                        {/* They want children */}
-                                        <div className="relative">
-                                            <Input
-                                                type="checkbox"
-                                                id="theyWantKid"
-                                                className="peer sr-only"
-                                                checked={theyWantKid}
-                                                onChange={() => setTheyWantKid(!theyWantKid)}
-                                            />
-                                            <Label
-                                                htmlFor="theyWantKid"
-                                                className="block cursor-pointer rounded-md border border-gray-300 bg-white p-3 text-center text-gray-800
-                         peer-checked:border-orange-600 peer-checked:bg-orange-100 peer-checked:text-black peer-checked:font-semibold"
-                                            >
-                                                I would like to meet someone who wants children
-                                            </Label>
-                                        </div>
-
-                                        {/* I have children */}
-                                        <div className="relative">
-                                            <Input
-                                                type="checkbox"
-                                                id="iHaveKid"
-                                                className="peer sr-only"
-                                                checked={iHaveKid}
-                                                onChange={() => setIHaveKid(!iHaveKid)}
-                                            />
-                                            <Label
-                                                htmlFor="iHaveKid"
-                                                className="block cursor-pointer rounded-md border border-gray-300 bg-white p-3 text-center text-gray-800
-                         peer-checked:border-orange-600 peer-checked:bg-orange-100 peer-checked:text-black peer-checked:font-semibold"
-                                            >
-                                                I have children (under 18)
-                                            </Label>
-                                        </div>
-
-                                        {/* They have children */}
-                                        <div className="relative">
-                                            <Input
-                                                type="checkbox"
-                                                id="theyHaveKid"
-                                                className="peer sr-only"
-                                                checked={theyHaveKid}
-                                                onChange={() => setTheyHaveKid(!theyHaveKid)}
-                                            />
-                                            <Label
-                                                htmlFor="theyHaveKid"
-                                                className="block cursor-pointer rounded-md border border-gray-300 bg-white p-3 text-center text-gray-800
-                         peer-checked:border-orange-600 peer-checked:bg-orange-100 peer-checked:text-black peer-checked:font-semibold"
-                                            >
-                                                I am open to meeting someone who has children (under 18)
-                                            </Label>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                )
-            case 7:
-                return (
-                    <div className="space-y-6">
-                        {/* Smoking Section */}
-                        <div className="p-6 rounded-2xl shadow space-y-4 bg-white border border-gray-200">
-                            <h2 className="text-xl font-bold text-black">
-                                {socialData.Social.Smoking.topHeader}
-                            </h2>
-
-                            {/* MySmoking */}
-                            <div>
-                                <h3 className="text-md font-semibold text-black">
-                                    {socialData.Social.MySmoking.Header}
-                                </h3>
-                                <select
-                                    className="w-full border rounded-md p-2 text-black"
-                                    value={mySmoking}
-                                    onChange={(e) => handleSingleSelect("MySmoking", e.target.value)}
-                                >
-                                    <option value="" disabled>
-                                        Select an option
-                                    </option>
-                                    {socialData.Social.MySmoking.Option.map((opt: any, i: number) => (
-                                        <option key={i} value={opt.Desc}>
-                                            {opt.Desc}
-                                        </option>
-                                    ))}
-                                </select>
-                                {errors.mySmoking && (
-                                    <p className="text-red-500 text-sm mt-1">{errors.mySmoking}</p>
-                                )}
-                            </div>
-
-                            {/* SearchSmoking */}
-                            <div>
-                                <h3 className="text-md font-semibold text-black">
-                                    {socialData.Social.SearchSmoking.Header}
-                                </h3>
-                                <div className="space-y-2">
-                                    {socialData.Social.SearchSmoking.Option.map((opt: any, i: number) => {
-                                        const selected = searchSmoking.includes(opt.Desc)
-                                        return (
-                                            <label key={i} className="flex items-center space-x-2 text-black">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={selected}
-                                                    onChange={() => handleMultiSelect("SearchSmoking", opt.Desc)}
-                                                />
-                                                <span>{opt.Desc}</span>
-                                            </label>
-                                        )
-                                    })}
-                                </div>
-                                {errors.searchSmoking && (
-                                    <p className="text-red-500 text-sm mt-1">{errors.searchSmoking}</p>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Drinking Section */}
-                        <div className="p-6 rounded-2xl shadow space-y-4 bg-white border border-gray-200">
-                            <h2 className="text-xl font-bold text-black">
-                                {socialData.Social.Drinking.topHeader}
-                            </h2>
-
-                            {/* MyDrinking */}
-                            <div>
-                                <h3 className="text-md font-semibold text-black">
-                                    {socialData.Social.MyDrinking.Header}
-                                </h3>
-                                <select
-                                    className="w-full border rounded-md p-2 text-black"
-                                    value={myDrinking}
-                                    onChange={(e) => handleSingleSelect("MyDrinking", e.target.value)}
-                                >
-                                    <option value="" disabled>
-                                        Select an option
-                                    </option>
-                                    {socialData.Social.MyDrinking.Option.map((opt: any, i: number) => (
-                                        <option key={i} value={opt.Desc}>
-                                            {opt.Desc}
-                                        </option>
-                                    ))}
-                                </select>
-                                {errors.myDrinking && (
-                                    <p className="text-red-500 text-sm mt-1">{errors.myDrinking}</p>
-                                )}
-                            </div>
-
-                            {/* SearchDrinking */}
-                            <div>
-                                <h3 className="text-md font-semibold text-black">
-                                    {socialData.Social.SearchDrinking.Header}
-                                </h3>
-                                <div className="space-y-2">
-                                    {socialData.Social.SearchDrinking.Option.map((opt: any, i: number) => {
-                                        const selected = searchDrinking.includes(opt.Desc)
-                                        return (
-                                            <label key={i} className="flex items-center space-x-2 text-black">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={selected}
-                                                    onChange={() => handleMultiSelect("SearchDrinking", opt.Desc)}
-                                                />
-                                                <span>{opt.Desc}</span>
-                                            </label>
-                                        )
-                                    })}
-                                </div>
-                                {errors.searchDrinking && (
-                                    <p className="text-red-500 text-sm mt-1">{errors.searchDrinking}</p>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-
-
-                )
-            case 8:
-                return (
-                    <div className="space-y-8">
-
-                        {/* My Work Section */}
-                        <div className="space-y-4 rounded-lg border p-6 shadow-sm bg-white">
-                            <Label className="font-semibold text-gray-900 text-lg">
-                                {workData.MyWork.Header}
-                            </Label>
-
-                            {/* Work Type */}
-                            <div className="mt-2 grid grid-cols-2 gap-2">
-                                {workData.MyWork.Option.map((opt, index) => {
-                                    const value = opt.Desc;
-                                    const isSelected = myWork === value;
-                                    return (
-                                        <div key={index} className="relative">
-                                            <input
-                                                type="radio"
-                                                id={`myWork-${index}`}
-                                                name="myWork"
-                                                value={value}
-                                                className="peer sr-only"
-                                                checked={isSelected}
-                                                onChange={() => setMyWork(value)}
-                                            />
-                                            <label
-                                                htmlFor={`myWork-${index}`}
-                                                className="block w-full cursor-pointer rounded-md border border-gray-300 bg-white p-2 text-center text-gray-800
-                        peer-checked:border-blue-500 peer-checked:bg-blue-100 peer-checked:text-black peer-checked:font-semibold"
-                                            >
-                                                {opt.Desc}
-                                            </label>
-                                        </div>
-                                    );
-                                })}
-                                {errors.myWork && (
-                                    <span className="text-sm text-red-600">{errors.myWork}</span>
-                                )}
-                            </div>
-
-
-                            {/* Work Shift */}
-                            <div className="mt-2 grid grid-cols-2 gap-2">
-                                {workData.MyWork.Shift.map((shift, index) => {
-                                    const value = shift.Desc;
-                                    const isSelected = workShift.includes(value);
-                                    return (
-                                        <div key={index} className="relative">
-                                            <input
-                                                type="checkbox"
-                                                id={`workShift-${index}`}
-                                                value={value}
-                                                className="peer sr-only"
-                                                checked={isSelected}
-                                                onChange={() => {
-                                                    let updated;
-                                                    if (isSelected) {
-                                                        updated = workShift.filter((s) => s !== value);
-                                                    } else {
-                                                        updated = [...workShift, value];
-                                                    }
-                                                    setWorkShift(updated);
-                                                }}
-                                            />
-                                            <label
-                                                htmlFor={`workShift-${index}`}
-                                                className="block w-full cursor-pointer rounded-md border border-gray-300 bg-white p-2 text-center text-gray-800
-                         peer-checked:border-blue-500 peer-checked:bg-blue-100 peer-checked:text-black peer-checked:font-semibold"
-                                            >
-                                                {shift.Desc}
-                                            </label>
-                                        </div>
-                                    );
-                                })}
-                                {errors.workShift && (
-                                    <span className="text-sm text-red-600">{errors.workShift}</span>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Partner Work Section */}
-                        <div className="space-y-4 rounded-lg border p-6 shadow-sm bg-white">
-                            <Label className="font-semibold text-gray-900 text-lg">
-                                {workData.SearchWork.Header}
-                            </Label>
-
-                            {/* Partner Work Type */}
-                            <div className="mt-2 grid grid-cols-2 gap-2">
-                                {workData.SearchWork.Option.map((opt, index) => {
-                                    const value = opt.Desc;
-                                    const isSelected = searchWork.includes(value);
-                                    return (
-                                        <div key={index} className="relative">
-                                            <input
-                                                type="checkbox"
-                                                id={`searchWork-${index}`}
-                                                value={value}
-                                                className="peer sr-only"
-                                                checked={isSelected}
-                                                onChange={() => {
-                                                    let updated;
-                                                    if (isSelected) {
-                                                        updated = searchWork.filter((w) => w !== value);
-                                                    } else {
-                                                        updated = [...searchWork, value];
-                                                    }
-                                                    setSearchWork(updated);
-                                                }}
-                                            />
-                                            <label
-                                                htmlFor={`searchWork-${index}`}
-                                                className="block w-full cursor-pointer rounded-md border border-gray-300 bg-white p-2 text-center text-gray-800
-                         peer-checked:border-blue-500 peer-checked:bg-blue-100 peer-checked:text-black peer-checked:font-semibold"
-                                            >
-                                                {opt.Desc}
-                                            </label>
-                                        </div>
-                                    );
-                                })}
-                                {errors.searchWork && (
-                                    <span className="text-sm text-red-600">{errors.searchWork}</span>
-                                )}
-                            </div>
-
-                            {/* Partner Work Shift */}
-                            <div className="mt-2 grid grid-cols-2 gap-2">
-                                {workData.SearchWork.Shift.map((shift, index) => {
-                                    const value = shift.Desc;
-                                    const isSelected = searchWorkShift.includes(value);
-                                    return (
-                                        <div key={index} className="relative">
-                                            <input
-                                                type="checkbox"
-                                                id={`searchWorkShift-${index}`}
-                                                value={value}
-                                                className="peer sr-only"
-                                                checked={isSelected}
-                                                onChange={() => {
-                                                    let updated;
-                                                    if (isSelected) {
-                                                        updated = searchWorkShift.filter((s) => s !== value);
-                                                    } else {
-                                                        updated = [...searchWorkShift, value];
-                                                    }
-                                                    setSearchWorkShift(updated);
-                                                }}
-                                            />
-                                            <label
-                                                htmlFor={`searchWorkShift-${index}`}
-                                                className="block w-full cursor-pointer rounded-md border border-gray-300 bg-white p-2 text-center text-gray-800
-                         peer-checked:border-blue-500 peer-checked:bg-blue-100 peer-checked:text-black peer-checked:font-semibold"
-                                            >
-                                                {shift.Desc}
-                                            </label>
-                                        </div>
-                                    );
-                                })}
-                                {errors.searchWorkShift && (
-                                    <span className="text-sm text-red-600">{errors.searchWorkShift}</span>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                )
-            case 9:
-                return (
-                    <div className="space-y-8">
-
-                        {/* Language Selector */}
-                        <div className="mb-6 flex gap-4 items-center">
-                            <Label className="font-semibold text-gray-800">Choose Language:</Label>
-                            <select
-                                value={selectedLanguage}
-                                onChange={(e) => setSelectedLanguage(e.target.value as "EN" | "FR" | "SP")}
-                                className="rounded-md border-gray-300 text-gray-700"
-                            >
-                                <option value="EN">English</option>
-                                <option value="FR">French</option>
-                                <option value="SP">Spanish</option>
-                            </select>
-                        </div>
-
-                        <div className="space-y-6">
-                            {/* My Activities Section */}
-                            <div className={`space-y-4 rounded-lg border bg-white p-4 ${errors.myActivity ? "border-red-300" : ""}`}>
-                                <div className="flex justify-between items-center">
-                                    <Label className="font-semibold text-gray-800">Your Activity</Label>
-                                    {errors.myActivity && (
-                                        <span className="text-sm text-red-600">{errors.myActivity}</span>
-                                    )}
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    {myActivities.map((activity) => {
-                                        const label = getActivityLabel(activity);
-                                        const isSelected = myActivity.includes(label);
-                                        return (
-                                            <div key={`my-${activity.Activity_ID}`} className="relative">
-                                                <input
-                                                    type="checkbox"
-                                                    id={`my-activity-${activity.Activity_ID}`}
-                                                    value={label}
-                                                    className="peer sr-only"
-                                                    checked={isSelected}
-                                                    onChange={(e) => {
-                                                        const value = e.target.value;
-                                                        setMyActivity((prev) =>
-                                                            prev.includes(value)
-                                                                ? prev.filter((v) => v !== value)
-                                                                : [...prev, value]
-                                                        );
-                                                    }}
-                                                />
-                                                <Label
-                                                    htmlFor={`my-activity-${activity.Activity_ID}`}
-                                                    className="block w-full cursor-pointer rounded-md border border-gray-300 bg-white p-3 text-center text-gray-800
-                        peer-checked:border-blue-500 peer-checked:bg-blue-100 peer-checked:text-black peer-checked:font-semibold"
-                                                >
-                                                    {label}
-                                                </Label>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-
-                            {/* Partner's Activities Section */}
-                            <div className={`space-y-4 rounded-lg border bg-white p-4 ${errors.searchActivity ? "border-red-300" : ""}`}>
-                                <div className="flex justify-between items-center">
-                                    <Label className="font-semibold text-gray-800">Partner&apos;s Activity</Label>
-                                    {errors.searchActivity && (
-                                        <span className="text-sm text-red-600">{errors.searchActivity}</span>
-                                    )}
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    {partnerActivities.map((activity) => {
-                                        const label = getActivityLabel(activity);
-                                        const isSelected = searchActivity.includes(label);
-                                        return (
-                                            <div key={`search-${activity.Activity_ID}`} className="relative">
-                                                <input
-                                                    type="checkbox"
-                                                    id={`search-activity-${activity.Activity_ID}`}
-                                                    value={label}
-                                                    className="peer sr-only"
-                                                    checked={isSelected}
-                                                    onChange={(e) => {
-                                                        const value = e.target.value;
-                                                        setSearchActivity((prev) =>
-                                                            prev.includes(value)
-                                                                ? prev.filter((v) => v !== value)
-                                                                : [...prev, value]
-                                                        );
-                                                    }}
-                                                />
-                                                <Label
-                                                    htmlFor={`search-activity-${activity.Activity_ID}`}
-                                                    className="block w-full cursor-pointer rounded-md border border-gray-300 bg-white p-3 text-center text-gray-800
-                        peer-checked:border-blue-500 peer-checked:bg-blue-100 peer-checked:text-black peer-checked:font-semibold"
-                                                >
-                                                    {label}
-                                                </Label>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-                        </div>
-                    </div>
-                )
-            case 10:
-                return (
-                    <div className="space-y-8">
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-                            {photos.map((photo, index) => (
-                                <div
-                                    key={index}
-                                    className={`relative space-y-3 p-4 border rounded-lg bg-white text-center shadow-sm transition-all ${errors[`photo-${index}`] ? 'border-red-300' : 'hover:shadow-md'}`}
-                                >
-                                    <Label className="font-semibold text-gray-800">{photo.Caption}</Label>
-                                    <div
-                                        className="group relative w-full h-40 bg-gray-50 rounded-md flex items-center justify-center overflow-hidden border-2 border-dashed border-gray-300 transition-colors"
-                                        onDrop={(e) => handleDrop(index, e)}
-                                        onDragOver={handleDragOver}
-                                        role="button"
-                                        tabIndex={0}
-                                        aria-label={`Drag and drop or click to ${photo.file || photo.MediaLink ? 'change' : 'upload'} ${photo.Caption.toLowerCase()}`}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter' || e.key === ' ') {
-                                                e.preventDefault();
-                                                document.getElementById(`photo-upload-${index}`)?.click();
-                                            }
-                                        }}
-                                    >
-                                        {photo.file || photo.MediaLink ? (
-                                            <>
-                                                <img
-                                                    src={photo.file ? URL.createObjectURL(photo.file) : photo.MediaLink}
-                                                    alt={photo.Caption}
-                                                    className="w-full h-full object-cover transition-transform group-hover:scale-105"
-                                                    aria-hidden="true"
-                                                />
-                                                <div className="absolute inset-0 bg-black bg-opacity-50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center space-x-2">
-                                                    <Button
-                                                        asChild
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        className="text-white bg-blue-500 hover:bg-blue-600 focus:ring-2 focus:ring-blue-400 focus:ring-offset-2"
-                                                    >
-                                                        <label
-                                                            htmlFor={`photo-upload-${index}`}
-                                                            className="cursor-pointer"
-                                                            aria-label={`Change ${photo.Caption.toLowerCase()}`}
-                                                        >
-                                                            <Edit3 className="w-4 h-4 mr-1" aria-hidden="true" />
-                                                            <span>Change</span>
-                                                        </label>
-                                                    </Button>
-                                                </div>
-                                            </>
-                                        ) : (
-                                            <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center">
-
-                                                <label
-                                                    htmlFor={`photo-upload-${index}`}
-                                                    className="mt-3 inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 cursor-pointer"
-                                                >
-                                                    Select File
-                                                </label>
-                                            </div>
-                                        )}
-                                        <input
-                                            type="file"
-                                            id={`photo-upload-${index}`}
-                                            accept="image/*"
-                                            className="hidden"
-                                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                                                if (e.target.files && e.target.files[0]) {
-                                                    // Validate file type
-                                                    const file = e.target.files[0];
-                                                    if (!file.type.startsWith('image/')) {
-                                                        setErrors(prev => ({
-                                                            ...prev,
-                                                            [`photo-${index}`]: 'Please upload a valid image file',
-                                                            photos: 'One or more photos are invalid'
-                                                        }));
-                                                        return;
-                                                    }
-                                                    // Validate file size (max 5MB)
-                                                    if (file.size > 5 * 1024 * 1024) {
-                                                        setErrors(prev => ({
-                                                            ...prev,
-                                                            [`photo-${index}`]: 'Image must be less than 5MB',
-                                                            photos: 'One or more photos are too large'
-                                                        }));
-                                                        return;
-                                                    }
-                                                    handleFileChange(index, file);
-                                                }
-                                            }}
-                                        />
-                                    </div>
-                                    {errors[`photo-${index}`] && (
-                                        <p className="text-xs text-red-600 mt-1">{errors[`photo-${index}`]}</p>
-                                    )}
-                                    <div className="flex space-x-2">
-                                        <Button
-                                            asChild
-                                            variant={photo.file || photo.MediaLink ? 'outline' : 'default'}
-                                            className="flex-1 cursor-pointer transition-colors"
-                                            size="sm"
-                                        >
-                                            <label
-                                                htmlFor={`photo-upload-${index}`}
-                                                className="cursor-pointer flex items-center justify-center"
-                                                aria-label={`${photo.file || photo.MediaLink ? 'Change' : 'Upload'} ${photo.Caption.toLowerCase()}`}
-                                            >
-                                                {photo.file || photo.MediaLink ? (
-                                                    <>
-                                                        <Edit3 className="w-4 h-4 mr-1.5" aria-hidden="true" />
-                                                        <span>Change</span>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <Upload className="w-4 h-4 mr-1.5" aria-hidden="true" />
-                                                        <span>Upload</span>
-                                                    </>
-                                                )}
-                                            </label>
-                                        </Button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )
-            default:
-                return <div>Step {currentStep + 1} content</div>
-        }
+    // Show success state
+    if (submitSuccess) {
+      return (
+        <div className="text-center space-y-6 py-8">
+          <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto">
+            <CheckCircle className="w-12 h-12 text-green-600" />
+          </div>
+          <div>
+            <h3 className="text-xl font-semibold text-gray-900 mb-2">Welcome to Go-Imago!</h3>
+            <p className="text-gray-600">Your account has been created successfully.</p>
+          </div>
+          <div className="flex items-center justify-center gap-2 text-gray-500">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            <span>Redirecting to matches...</span>
+          </div>
+        </div>
+      )
     }
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 p-4">
-            <div className="mx-auto max-w-lg">
-                {/* Header */}
-                <div className="mb-8 text-center">
-                    <h1 className="mb-2 text-3xl font-bold text-gray-900">Join Our Community</h1>
-                    <p className="text-gray-600">Let's create your perfect profile</p>
-                </div>
-
-                {/* Progress Steps */}
-                <div className="mb-8 flex justify-center">
-                    <div className="flex space-x-2">
-                        {steps.map((step, index) => {
-                            const Icon = step.icon;
-                            const isCompleted = completedSteps.includes(index);
-                            const isCurrent = index === currentStep;
-
-                            return (
-                                <div
-                                    key={index}
-                                    className={`flex h-10 w-10 items-center justify-center rounded-full transition-all duration-300 ${isCompleted
-                                        ? 'scale-110 bg-green-500 text-white'
-                                        : isCurrent
-                                            ? `${step.color} scale-125 text-white shadow-lg`
-                                            : 'bg-gray-200 text-gray-400'
-                                        }`}
-                                >
-                                    {isCompleted ? <Check className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-
-                {/* Progress Bar */}
-                <div className="mb-8">
-                    <Progress value={((currentStep + 1) / steps.length) * 100} className="h-2" />
-                    <div className="mt-2 flex justify-between text-xs text-gray-500">
-                        <span>Step {currentStep + 1}</span>
-                        <span>{steps.length} Steps Total</span>
-                    </div>
-                </div>
-
-                {/* Card Stack */}
-                <div className="relative">
-                    {/* Background Cards */}
-                    <div className="absolute inset-0 translate-x-2 translate-y-2 transform opacity-20">
-                        <Card className="h-full bg-gray-300" />
-                    </div>
-                    <div className="absolute inset-0 translate-x-1 translate-y-1 transform opacity-40">
-                        <Card className="h-full bg-gray-200" />
-                    </div>
-
-                    {/* Main Card */}
-                    <Card className="relative border-0 bg-white shadow-2xl">
-                        <CardHeader className="pb-4 text-center">
-                            <div className={`h-12 w-12 ${steps[currentStep].color} mx-auto mb-4 flex items-center justify-center rounded-full`}>
-                                {React.createElement(steps[currentStep].icon, { className: 'w-6 h-6 text-white' })}
-                            </div>
-                            <CardTitle className="text-xl font-semibold text-gray-800">{steps[currentStep].title}</CardTitle>
-                            <Badge variant="secondary" className="mx-auto w-fit">
-                                {currentStep + 1} of {steps.length}
-                            </Badge>
-                        </CardHeader>
-                        <CardContent className="px-8 pb-8">
-                            {renderStepContent()}
-
-                            {/* Navigation */}
-                            <div className="mt-8 flex justify-between border-t pt-6">
-                                <Button variant="outline" onClick={prevStep} disabled={currentStep === 0} className="flex items-center space-x-2">
-                                    <ArrowLeft className="h-4 w-4" />
-                                    <span>Previous</span>
-                                </Button>
-
-                                {currentStep === steps.length - 1 ? (
-                                    <Button onClick={handleSubmit} className="bg-gradient-to-r from-green-500 to-emerald-600 text-white">Complete Registration</Button>
-                                ) : (
-                                    <Button
-                                        onClick={handleNext}
-                                        className={`flex items-center space-x-2 ${steps[currentStep].color} text-white hover:bg-gray-600`}
-                                    >
-                                        <span>Continue</span>
-                                        <ArrowRight className="h-4 w-4" />
-                                    </Button>
-
-                                )}
-                            </div>
-                            <div className="mt-4">
-                                <Link href="/">
-                                    <button className="text-sm font-medium text-primary hover:underline">Already registered? Login here</button>
-                                </Link>
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
-            </div>
+      <div className="space-y-6">
+        <p className="text-gray-600 text-sm text-center">Review your information and complete registration</p>
+        
+        {/* Summary */}
+        <div className="bg-gray-50 rounded-xl p-4 space-y-2 text-sm">
+          <p><strong>Alias:</strong> {formState.alias || "Not set"}</p>
+          <p><strong>Email:</strong> {formState.email || "Not set"}</p>
+          <p><strong>Search radius:</strong> {formState.searchRadius} km</p>
+          <p><strong>Languages:</strong> {formState.languages.length || 0} selected</p>
+          <p><strong>Activities:</strong> {formState.activities.length || 0} selected</p>
+          <p><strong>Photos:</strong> {uploadedPhotos} of 5 uploaded</p>
         </div>
-    );
+
+        {/* Error message */}
+        {submitError && (
+          <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+            <p className="text-red-600 text-sm font-medium">Registration failed</p>
+            <p className="text-red-500 text-sm mt-1">{submitError}</p>
+          </div>
+        )}
+
+        {/* Submit button */}
+        <Button
+          onClick={handleSubmit}
+          disabled={isSubmitting}
+          className="w-full h-12 text-white font-medium hover:opacity-90 rounded-xl disabled:opacity-60"
+          style={{ backgroundColor: stepColor }}
+        >
+          {isSubmitting ? (
+            <span className="flex items-center gap-2">
+              <Loader2 className="w-5 h-5 animate-spin" />
+              Creating your account...
+            </span>
+          ) : (
+            registrationData?.Confirmation?.ButtonLabel || "Complete Registration"
+          )}
+        </Button>
+        
+        <div className="text-center">
+          <Link href="/" className="text-sm text-gray-500 hover:text-gray-700">
+            Already have an account? Sign in
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  const renderStepContent = () => {
+    switch (currentStep) {
+      case 0: return renderLoginStep()
+      case 1: return renderGeolocationStep()
+      case 2: return renderSexStep()
+      case 3: return renderAgeStep()
+      case 4: return renderCommunicationStep()
+      case 5: return renderPhysicalStep()
+      case 6: return renderFamilyStep()
+      case 7: return renderSocialStep()
+      case 8: return renderWorkStep()
+      case 9: return renderIntroStep()
+      case 10: return renderActivityStep()
+      case 11: return renderPhotoStep()
+      case 12: return renderAvatarStep()
+      case 13: return renderConfirmationStep()
+      default: return <div>Step {currentStep + 1}</div>
+    }
+  }
+
+  // Calculate progress percentage
+  const progressPercent = Math.round(((currentStep + 1) / steps.length) * 100)
+
+  // ===================== LOADING / ERROR =====================
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-12 h-12 animate-spin mx-auto mb-4" style={{ color: "#ec4899" }} />
+          <p className="text-gray-600">Loading registration form...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <div className="text-center">
+          <p className="text-red-500 mb-4">{error}</p>
+          <Button
+            onClick={() => window.location.reload()}
+            style={{ backgroundColor: "#ec4899" }}
+            className="text-white hover:opacity-90"
+          >
+            Try Again
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  // Get current step color safely
+  const currentStepColor = steps[currentStep]?.color || "#ec4899"
+
+  // ===================== MAIN RENDER =====================
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      {/* Sticky Header - Glass Effect */}
+      <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-md shadow-sm">
+        <div className="max-w-2xl mx-auto px-4 pt-4 pb-3">
+          {/* Step Counter & Progress */}
+          <div className="flex justify-between items-center mb-3">
+            <span className="text-sm text-gray-600">
+              Step {currentStep + 1} of {steps.length}
+            </span>
+            <span className="text-sm font-semibold" style={{ color: currentStepColor }}>
+              {progressPercent}% Complete
+            </span>
+          </div>
+
+          {/* Step Icons - Horizontal Carousel with LEFT PADDING for first icon */}
+          <div className="flex overflow-x-auto no-scrollbar gap-5 py-4 pl-6 pr-4 scroll-smooth">
+            {steps.map((step, index) => {
+              const Icon = step.icon
+              const isCompleted = completedSteps.includes(index)
+              const isCurrent = index === currentStep
+              const hexColor = step.color
+
+              return (
+                <div id={`step-icon-${index}`} key={index} className="flex-shrink-0">
+                  <div
+                    className={`
+                      w-12 h-12 rounded-full flex items-center justify-center
+                      transition-all duration-300
+                      ${isCompleted ? "text-white scale-95" : ""}
+                      ${isCurrent ? "scale-110" : ""}
+                      ${!isCompleted && !isCurrent ? "bg-gray-100 text-gray-400" : ""}
+                    `}
+                    style={{
+                      backgroundColor: isCompleted || isCurrent ? hexColor : undefined,
+                      color: isCompleted || isCurrent ? "white" : undefined,
+                      boxShadow: isCurrent
+                        ? `0 0 0 4px white, 0 0 0 8px ${hexColor}`
+                        : isCompleted
+                          ? `0 0 0 2px white, 0 0 0 4px ${hexColor}`
+                          : "none"
+                    }}
+                  >
+                    {isCompleted ? <Check className="w-6 h-6" /> : <Icon className="w-6 h-6" />}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          {/* Progress Bar */}
+          <div className="mt-2">
+            <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
+              <div
+                className="h-full transition-all duration-500 ease-out rounded-full"
+                style={{ width: `${progressPercent}%`, backgroundColor: currentStepColor }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content Area - Scrollable */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-2xl mx-auto px-4 py-6">
+          <Card className="shadow-lg border-0 bg-white rounded-2xl overflow-hidden">
+            <CardContent className="p-6 sm:p-8">
+              {/* Step Icon & Title */}
+              <div className="text-center mb-6">
+                <div
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center mx-auto mb-4"
+                  style={{ backgroundColor: `${currentStepColor}20` }}
+                >
+                  {React.createElement(steps[currentStep].icon, {
+                    className: "w-8 h-8 sm:w-10 sm:h-10",
+                    style: { color: currentStepColor }
+                  })}
+                </div>
+                <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-1">
+                  {steps[currentStep].title}
+                </h2>
+              </div>
+
+              {/* Validation Errors */}
+              {validationErrors.length > 0 && (
+                <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl">
+                  <p className="text-red-600 text-sm font-medium mb-1">Please fix the following:</p>
+                  <ul className="list-disc list-inside text-red-500 text-sm space-y-1">
+                    {validationErrors.map((error, i) => (
+                      <li key={i}>{error}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* Step Content */}
+              <div className="mb-6">
+                {renderStepContent()}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* Fixed Footer Navigation */}
+      {currentStep < steps.length - 1 && (
+        <div className="bg-white border-t border-gray-100 sticky bottom-0 z-10">
+          <div className="max-w-2xl mx-auto px-4 py-4 space-y-3">
+            <Button
+              onClick={nextStep}
+              className={`w-full h-12 sm:h-14 text-white text-base sm:text-lg font-semibold rounded-xl shadow-md transition-all ${
+                !isCurrentStepValid ? "opacity-60" : "hover:opacity-90"
+              }`}
+              style={{ backgroundColor: steps[currentStep]?.color || "#22c55e" }}
+            >
+              {isCurrentStepValid ? "Continue" : "Complete Required Fields"}
+              <ArrowRight className="w-5 h-5 ml-2" />
+            </Button>
+
+            {currentStep > 0 && (
+              <button
+                onClick={prevStep}
+                className="w-full text-center text-gray-500 hover:text-gray-700 text-sm py-2 flex items-center justify-center"
+              >
+                <ArrowLeft className="w-4 h-4 mr-1" />
+                Previous
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
 }
