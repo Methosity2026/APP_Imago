@@ -1,16 +1,17 @@
-"use client"
-
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Save } from "lucide-react"
+import { useAppearance } from "@/hooks/use-appearance"
 
 export default function PreferencesSection() {
+  const { appearance, updateAppearance } = useAppearance()
+
   const [preferences, setPreferences] = useState({
-    darkMode: false,
+    darkMode: appearance === "dark",
     autoPlay: true,
     showOnlineStatus: true,
     allowFriendRequests: true,
@@ -20,30 +21,46 @@ export default function PreferencesSection() {
   const [language, setLanguage] = useState("en")
   const [timezone, setTimezone] = useState("UTC")
 
-  const togglePreference = (preference) => {
+  // Keep the switch in sync if the theme changes elsewhere
+  useEffect(() => {
+    setPreferences((prev) => ({
+      ...prev,
+      darkMode: appearance === "dark",
+    }))
+  }, [appearance])
+
+  const togglePreference = (preference: keyof typeof preferences) => {
+    const newValue = !preferences[preference]
     setPreferences({
       ...preferences,
-      [preference]: !preferences[preference],
+      [preference]: newValue,
     })
+
+    // Specifically handle the dark mode theme toggle
+    if (preference === "darkMode") {
+      updateAppearance(newValue ? "dark" : "light")
+    }
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight">Preferences</h2>
-        <p className="text-muted-foreground">Manage your inscription preferences and settings</p>
+        <h2 className="text-xl sm:text-2xl font-bold tracking-tight">Preferences</h2>
+        <p className="text-sm sm:text-base text-muted-foreground">Manage your inscription preferences and settings</p>
       </div>
 
-      <Separator />
+      <Separator className="bg-gradient-to-r from-pink-500 to-purple-500 h-[2px] opacity-80" />
 
       {/* Display Preferences */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-medium">Display Preferences</h3>
+      <div className="space-y-3 sm:space-y-4">
+        <h3 className="text-base sm:text-lg font-bold">Display Preferences</h3>
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <Label htmlFor="dark-mode">Dark Mode</Label>
-              <p className="text-sm text-muted-foreground">Enable dark mode for the application</p>
+          <div className="flex items-center justify-between gap-4 py-1">
+            <div className="space-y-0.5 flex-1 min-w-0">
+              <Label htmlFor="dark-mode" className="text-sm sm:text-base">
+                Dark Mode
+              </Label>
+              <p className="text-xs sm:text-sm text-muted-foreground">Enable dark mode for the application</p>
             </div>
             <Switch
               id="dark-mode"
@@ -52,10 +69,12 @@ export default function PreferencesSection() {
             />
           </div>
 
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <Label htmlFor="auto-play">Auto-play Media</Label>
-              <p className="text-sm text-muted-foreground">Automatically play videos and audio</p>
+          <div className="flex items-center justify-between gap-4 py-1">
+            <div className="space-y-0.5 flex-1 min-w-0">
+              <Label htmlFor="auto-play" className="text-sm sm:text-base">
+                Auto-play Media
+              </Label>
+              <p className="text-xs sm:text-sm text-muted-foreground">Automatically play videos and audio</p>
             </div>
             <Switch
               id="auto-play"
@@ -66,16 +85,18 @@ export default function PreferencesSection() {
         </div>
       </div>
 
-      <Separator />
+      <Separator className="bg-gradient-to-r from-pink-500 to-purple-500 h-[2px] opacity-80" />
 
       {/* Privacy Preferences */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-medium">Privacy Preferences</h3>
+      <div className="space-y-3 sm:space-y-4">
+        <h3 className="text-base sm:text-lg font-bold">Privacy Preferences</h3>
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <Label htmlFor="online-status">Show Online Status</Label>
-              <p className="text-sm text-muted-foreground">Allow others to see when you're online</p>
+          <div className="flex items-center justify-between gap-4 py-1">
+            <div className="space-y-0.5 flex-1 min-w-0">
+              <Label htmlFor="online-status" className="text-sm sm:text-base">
+                Show Online Status
+              </Label>
+              <p className="text-xs sm:text-sm text-muted-foreground">Allow others to see when you're online</p>
             </div>
             <Switch
               id="online-status"
@@ -84,10 +105,12 @@ export default function PreferencesSection() {
             />
           </div>
 
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <Label htmlFor="friend-requests">Allow Friend Requests</Label>
-              <p className="text-sm text-muted-foreground">Allow others to send you friend requests</p>
+          <div className="flex items-center justify-between gap-4 py-1">
+            <div className="space-y-0.5 flex-1 min-w-0">
+              <Label htmlFor="friend-requests" className="text-sm sm:text-base">
+                Allow Friend Requests
+              </Label>
+              <p className="text-xs sm:text-sm text-muted-foreground">Allow others to send you friend requests</p>
             </div>
             <Switch
               id="friend-requests"
@@ -96,10 +119,12 @@ export default function PreferencesSection() {
             />
           </div>
 
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <Label htmlFor="allow-messages">Allow Direct Messages</Label>
-              <p className="text-sm text-muted-foreground">Allow others to send you direct messages</p>
+          <div className="flex items-center justify-between gap-4 py-1">
+            <div className="space-y-0.5 flex-1 min-w-0">
+              <Label htmlFor="allow-messages" className="text-sm sm:text-base">
+                Allow Direct Messages
+              </Label>
+              <p className="text-xs sm:text-sm text-muted-foreground">Allow others to send you direct messages</p>
             </div>
             <Switch
               id="allow-messages"
@@ -110,16 +135,18 @@ export default function PreferencesSection() {
         </div>
       </div>
 
-      <Separator />
+      <Separator className="bg-gradient-to-r from-pink-500 to-purple-500 h-[2px] opacity-80" />
 
       {/* Regional Settings */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-medium">Regional Settings</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="space-y-3 sm:space-y-4">
+        <h3 className="text-base sm:text-lg font-bold">Regional Settings</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="language">Language</Label>
+            <Label htmlFor="language" className="text-sm sm:text-base">
+              Language
+            </Label>
             <Select value={language} onValueChange={setLanguage}>
-              <SelectTrigger id="language">
+              <SelectTrigger id="language" className="min-h-[44px]">
                 <SelectValue placeholder="Select language" />
               </SelectTrigger>
               <SelectContent>
@@ -133,9 +160,11 @@ export default function PreferencesSection() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="timezone">Timezone</Label>
+            <Label htmlFor="timezone" className="text-sm sm:text-base">
+              Timezone
+            </Label>
             <Select value={timezone} onValueChange={setTimezone}>
-              <SelectTrigger id="timezone">
+              <SelectTrigger id="timezone" className="min-h-[44px]">
                 <SelectValue placeholder="Select timezone" />
               </SelectTrigger>
               <SelectContent>
@@ -151,8 +180,9 @@ export default function PreferencesSection() {
         </div>
       </div>
 
-      <div className="flex justify-end">
-        <Button className="flex items-center gap-2">
+      {/* Save button */}
+      <div className="flex justify-end pt-2">
+        <Button className="w-full sm:w-auto flex items-center justify-center gap-2 min-h-[44px]">
           <Save className="h-4 w-4" />
           Save Preferences
         </Button>

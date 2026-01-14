@@ -1,16 +1,13 @@
-import AppLayoutTemplate from '@/layouts/app/app-sidebar-layout';
-import { type BreadcrumbItem } from '@/types';
 import { useState, type ReactNode } from 'react';
 import { ArrowRightStartOnRectangleIcon, Bars3Icon, BellIcon, ChatBubbleBottomCenterIcon, Cog6ToothIcon, QuestionMarkCircleIcon, UserCircleIcon, UsersIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { Link } from '@inertiajs/react';
 import { LockIcon, UserIcon } from 'lucide-react';
 
-interface AppLayoutProps {
+interface MainLayoutProps {
     children: ReactNode;
-    breadcrumbs?: BreadcrumbItem[];
 }
 
-export default ({ children }) => {
+export default function MainLayout({ children }: MainLayoutProps) {
 
     const [openSidebar, setOpeniSidebar] = useState(false);
 
@@ -31,7 +28,7 @@ export default ({ children }) => {
                 <div>{children}</div>
             </div>
             {openSidebar && (
-                <div className="sidebar dark:bg-gray-900 fixed top-0 h-screen w-96 border border-1 border-r bg-white p-12">
+                <div className="sidebar dark:bg-gray-900 fixed top-0 z-50 h-screen w-96 border border-1 border-r bg-white p-12">
                     <div>
                         <XMarkIcon
                             onClick={() => {

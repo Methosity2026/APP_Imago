@@ -2,6 +2,21 @@ import { useCallback, useEffect, useState } from 'react';
 
 export type Appearance = 'light' | 'dark' | 'system';
 
+// Helper to get the current user ID from cookies
+const getUserId = (): string | null => {
+    if (typeof document === 'undefined') {
+        return null;
+    }
+    const match = document.cookie.match(/(?:^|; )aid=([^;]*)/);
+    return match ? match[1] : null;
+};
+
+// Build the localStorage key (user-specific if logged in)
+const getStorageKey = (): string => {
+    const userId = getUserId();
+    return userId ? `appearance_${userId}` : 'appearance';
+};
+
 const prefersDark = () => {
     if (typeof window === 'undefined') {
         return false;
@@ -34,12 +49,14 @@ const mediaQuery = () => {
 };
 
 const handleSystemThemeChange = () => {
-    const currentAppearance = localStorage.getItem('appearance') as Appearance;
+    const storageKey = getStorageKey();
+    const currentAppearance = localStorage.getItem(storageKey) as Appearance;
     applyTheme(currentAppearance || 'system');
 };
 
 export function initializeTheme() {
-    const savedAppearance = (localStorage.getItem('appearance') as Appearance) || 'system';
+    const storageKey = getStorageKey();
+    const savedAppearance = (localStorage.getItem(storageKey) as Appearance) || 'system';
 
     applyTheme(savedAppearance);
 
@@ -51,19 +68,22 @@ export function useAppearance() {
     const [appearance, setAppearance] = useState<Appearance>('system');
 
     const updateAppearance = useCallback((mode: Appearance) => {
+        const storageKey = getStorageKey();
+        
         setAppearance(mode);
 
-        // Store in localStorage for client-side persistence...
-        localStorage.setItem('appearance', mode);
+        // Store in localStorage for client-side persistence (user-specific)
+        localStorage.setItem(storageKey, mode);
 
-        // Store in cookie for SSR...
+        // Store in cookie for SSR (still global, but localStorage takes priority)
         setCookie('appearance', mode);
 
         applyTheme(mode);
     }, []);
 
     useEffect(() => {
-        const savedAppearance = localStorage.getItem('appearance') as Appearance | null;
+        const storageKey = getStorageKey();
+        const savedAppearance = localStorage.getItem(storageKey) as Appearance | null;
         updateAppearance(savedAppearance || 'system');
 
         return () => mediaQuery()?.removeEventListener('change', handleSystemThemeChange);

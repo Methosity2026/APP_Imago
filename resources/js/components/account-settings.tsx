@@ -1,6 +1,5 @@
-"use client"
-
 import { useState } from "react"
+import type React from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -18,20 +17,18 @@ export default function AccountSettings() {
   const [showNewPassword, setShowNewPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
-  const handleEmailChange = (e) => {
+  const handleEmailChange = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    // In a real app, this would trigger an email verification process
     alert("Verification email sent to " + newEmail)
     setNewEmail("")
   }
 
-  const handlePasswordChange = (e) => {
+  const handlePasswordChange = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (newPassword !== confirmPassword) {
       alert("Passwords do not match")
       return
     }
-    // In a real app, this would update the password
     alert("Password updated successfully")
     setCurrentPassword("")
     setNewPassword("")
@@ -39,38 +36,38 @@ export default function AccountSettings() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight">Account Settings</h2>
-        <p className="text-muted-foreground">Manage your account credentials</p>
+        <h2 className="text-xl sm:text-2xl font-bold tracking-tight">Account Settings</h2>
+        <p className="text-sm sm:text-base text-muted-foreground">Manage your account credentials</p>
       </div>
 
-      <Separator />
+      <Separator className="bg-gradient-to-r from-pink-500 to-purple-500 h-[2px] opacity-80" />
 
       {/* Account Information */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-medium">Account Information</h3>
+      <div className="space-y-3 sm:space-y-4">
+        <h3 className="text-base sm:text-lg font-bold">Account Information</h3>
         <div className="grid grid-cols-1 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="username">Username (Alias)</Label>
-            <Input id="username" value="johndoe123" disabled />
+            <Label htmlFor="username" className="text-sm sm:text-base">Username (Alias)</Label>
+            <Input id="username" value="johndoe123" disabled className="text-sm sm:text-base" />
             <p className="text-xs text-muted-foreground">Your username cannot be changed</p>
           </div>
         </div>
       </div>
 
-      <Separator />
+      <Separator className="bg-gradient-to-r from-pink-500 to-purple-500 h-[2px] opacity-80" />
 
       {/* Email Change */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-medium">Change Email</h3>
+      <div className="space-y-3 sm:space-y-4">
+        <h3 className="text-base sm:text-lg font-bold">Change Email</h3>
         <form onSubmit={handleEmailChange} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="current-email">Current Email</Label>
-            <Input id="current-email" value={email} disabled />
+            <Label htmlFor="current-email" className="text-sm sm:text-base">Current Email</Label>
+            <Input id="current-email" value={email} disabled className="text-sm sm:text-base" />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="new-email">New Email</Label>
+            <Label htmlFor="new-email" className="text-sm sm:text-base">New Email</Label>
             <Input
               id="new-email"
               type="email"
@@ -78,14 +75,15 @@ export default function AccountSettings() {
               onChange={(e) => setNewEmail(e.target.value)}
               placeholder="Enter new email address"
               required
+              className="text-sm sm:text-base"
             />
           </div>
-          <Alert variant="warning" className="bg-yellow-50 text-yellow-800 border-yellow-200">
+          <Alert className="bg-yellow-50 text-yellow-800 border-yellow-200 dark:bg-yellow-900/20 dark:text-yellow-200 dark:border-yellow-800">
             <AlertCircle className="h-4 w-4" />
-            <AlertDescription>Changing your email will require verification of the new address</AlertDescription>
+            <AlertDescription className="text-xs sm:text-sm">Changing your email will require verification of the new address</AlertDescription>
           </Alert>
           <div className="flex justify-end">
-            <Button type="submit" className="flex items-center gap-2">
+            <Button type="submit" className="w-full sm:w-auto flex items-center justify-center gap-2 min-h-[44px]">
               <Save className="h-4 w-4" />
               Update Email
             </Button>
@@ -93,14 +91,14 @@ export default function AccountSettings() {
         </form>
       </div>
 
-      <Separator />
+      <Separator className="bg-gradient-to-r from-pink-500 to-purple-500 h-[2px] opacity-80" />
 
       {/* Password Change */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-medium">Change Password</h3>
+      <div className="space-y-3 sm:space-y-4">
+        <h3 className="text-base sm:text-lg font-bold">Change Password</h3>
         <form onSubmit={handlePasswordChange} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="current-password">Current Password</Label>
+            <Label htmlFor="current-password" className="text-sm sm:text-base">Current Password</Label>
             <div className="relative">
               <Input
                 id="current-password"
@@ -109,10 +107,11 @@ export default function AccountSettings() {
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Enter current password"
                 required
+                className="text-sm sm:text-base pr-10"
               />
               <button
                 type="button"
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500"
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 onClick={() => setShowCurrentPassword(!showCurrentPassword)}
               >
                 {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -120,7 +119,7 @@ export default function AccountSettings() {
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="new-password">New Password</Label>
+            <Label htmlFor="new-password" className="text-sm sm:text-base">New Password</Label>
             <div className="relative">
               <Input
                 id="new-password"
@@ -129,10 +128,11 @@ export default function AccountSettings() {
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Enter new password"
                 required
+                className="text-sm sm:text-base pr-10"
               />
               <button
                 type="button"
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500"
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 onClick={() => setShowNewPassword(!showNewPassword)}
               >
                 {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -140,7 +140,7 @@ export default function AccountSettings() {
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="confirm-password">Confirm New Password</Label>
+            <Label htmlFor="confirm-password" className="text-sm sm:text-base">Confirm New Password</Label>
             <div className="relative">
               <Input
                 id="confirm-password"
@@ -149,10 +149,11 @@ export default function AccountSettings() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm new password"
                 required
+                className="text-sm sm:text-base pr-10"
               />
               <button
                 type="button"
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500"
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
               >
                 {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -160,7 +161,7 @@ export default function AccountSettings() {
             </div>
           </div>
           <div className="flex justify-end">
-            <Button type="submit" className="flex items-center gap-2">
+            <Button type="submit" className="w-full sm:w-auto flex items-center justify-center gap-2 min-h-[44px]">
               <Save className="h-4 w-4" />
               Update Password
             </Button>

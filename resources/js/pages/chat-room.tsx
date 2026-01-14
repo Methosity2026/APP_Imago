@@ -3,7 +3,7 @@ import MainLayout from "@/layouts/main-layout"
 import { usePage } from "@inertiajs/react"
 
 interface PageProps {
-  roomHash: string
+    roomHash: string
   [key: string]: unknown
 }
 
@@ -22,7 +22,7 @@ export default function ChatRoomPage() {
   
   console.log("Chat Room - Current Username:", currentUsername, "Cookies:", document.cookie)
 
-  return (
+    return (
     <MainLayout>
       <ChatRoom roomHash={roomHash} currentUsername={currentUsername} />
     </MainLayout>
