@@ -1,14 +1,20 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { MapPin, ChevronRight, Star } from "lucide-react"
+import { ListFilter } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 import { useEffect, useState } from "react"
-import { Link } from "@inertiajs/react"
 import MainLayout from "@/layouts/main-layout"
 import { apiCall } from "@/api"
-import { ClipLoader } from 'react-spinners';
+import { ClipLoader } from 'react-spinners'
 import MatchCard from "@/components/match-card"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuTrigger,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu"
 
 // Normalized shape from backend MatchResource
 interface MatchItem {
@@ -27,6 +33,7 @@ interface MatchItem {
 export default function ListMatches() {
     const [loading, setLoading] = useState(true)
     const [matches, setMatches] = useState<MatchItem[]>([])
+    const [view, setView] = useState<"all" | "favorites">("all")
 
     const getCookie = (name: string) => {
         return document.cookie
@@ -44,7 +51,6 @@ export default function ListMatches() {
             const mbrId = mbrIdRaw ? Number(mbrIdRaw) : null
 
             if (!mbrId || !token) {
-                // Not logged in (or cookies missing)
                 setMatches([])
                 return
             }
@@ -54,7 +60,6 @@ export default function ListMatches() {
                 MBR_TOKEN: token,
                 OnlyFavorite: onlyFavorites ? 1 : 0,
             })
-            // Support both shapes: array at root OR { data: [...] }
             const raw = response?.data
             const list: MatchItem[] = Array.isArray(raw) ? raw : (raw?.data ?? [])
             setMatches(Array.isArray(list) ? list : [])
@@ -67,8 +72,8 @@ export default function ListMatches() {
     }
 
     useEffect(() => {
-        getMatches()
-    }, [])
+        getMatches(view === "favorites")
+    }, [view])
 
     const onToggleFavorite = (matchId: number) => {
         setMatches((prev) =>
@@ -76,146 +81,72 @@ export default function ListMatches() {
         )
     }
 
+    const handleViewChange = (newView: string) => {
+        setView(newView as "all" | "favorites")
+    }
+
+    const viewLabel = view === "all" ? "All Matches" : "Favorites"
+
     return (
         <MainLayout>
-            <div className="p-4">
-                <Tabs defaultValue="matches" className="w-full">
-                    <TabsList className="mb-6 grid grid-cols-2">
-                        <TabsTrigger
-                            onClick={() => {
-                                getMatches(false);
-                            }}
-                            value="matches"
-                        >
-                            All Matches
-                        </TabsTrigger>
-                        <TabsTrigger
-                            onClick={() => {
-                                getMatches(true);
-                            }}
-                            value="favorites"
-                        >
-                            Favorites
-                        </TabsTrigger>
-                    </TabsList>
+            <div className="p-4 md:p-6">
+                {/* Header with filter dropdown */}
+                <div className="mb-6 flex items-center justify-between">
+                    <div>
+                        <h2 className="text-xl font-semibold text-foreground">{viewLabel}</h2>
+                        <p className="text-sm text-muted-foreground">
+                            {loading ? "Loading..." : `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}`}
+                        </p>
+                    </div>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="outline" size="icon">
+                                <ListFilter className="h-4 w-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuLabel>View</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuRadioGroup value={view} onValueChange={handleViewChange}>
+                                <DropdownMenuRadioItem value="all">
+                                    All Matches
+                                </DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="favorites">
+                                    Favorites
+                                </DropdownMenuRadioItem>
+                            </DropdownMenuRadioGroup>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
 
-                    <TabsContent value="matches" className="space-y-2">
-                        {loading ? (
-                            <div className="my-22 flex items-center justify-center">
-                                <ClipLoader loading={loading} size={50} aria-label="Loading Spinner" data-testid="loader" />
-                            </div>
-                        ) : matches.length > 0 ? (
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                                {matches.map((m) => (
-                                    <MatchCard
-                                        key={m.id}
-                                        id={m.id}
-                                        alias={m.alias}
-                                        avatar={m.avatar}
-                                        age={m.age}
-                                        homeTown={m.homeTown}
-                                        intro={m.intro}
-                                        isFavorite={m.isFavorite}
-                                        compatibilityScore={m.compatibilityScore}
-                                        distance={m.distance}
-                                        talktoMbrId={m.talktoMbrId ?? null}
-                                        onFavorite={(id) => onToggleFavorite(id)}
-                                    />
-                                ))}
-                            </div>
-                        ) : (
-                            <EmptyState type="matches" />
-                        )}
-                    </TabsContent>
-
-                    <TabsContent value="favorites" className="space-y-2">
-                        {loading ? (
-                            <div className="my-22 flex items-center justify-center">
-                                <ClipLoader loading={loading} size={50} aria-label="Loading Spinner" data-testid="loader" />
-                            </div>
-                        ) : matches.length > 0 ? (
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                                {matches.map((m) => (
-                                    <MatchCard
-                                        key={m.id}
-                                        id={m.id}
-                                        alias={m.alias}
-                                        avatar={m.avatar}
-                                        age={m.age}
-                                        homeTown={m.homeTown}
-                                        intro={m.intro}
-                                        isFavorite={m.isFavorite}
-                                        compatibilityScore={m.compatibilityScore}
-                                        distance={m.distance}
-                                        talktoMbrId={m.talktoMbrId ?? null}
-                                        onFavorite={(id) => onToggleFavorite(id)}
-                                    />
-                                ))}
-                            </div>
-                        ) : (
-                            <EmptyState type="favorites" />
-                        )}
-                    </TabsContent>
-                </Tabs>
+                {/* Match list */}
+                {loading ? (
+                    <div className="my-22 flex items-center justify-center">
+                        <ClipLoader loading={loading} size={50} aria-label="Loading Spinner" data-testid="loader" />
+                    </div>
+                ) : matches.length > 0 ? (
+                    <div className="space-y-6">
+                        {matches.map((m) => (
+                            <MatchCard
+                                key={m.id}
+                                id={m.id}
+                                alias={m.alias}
+                                avatar={m.avatar}
+                                age={m.age}
+                                homeTown={m.homeTown}
+                                intro={m.intro}
+                                isFavorite={m.isFavorite}
+                                compatibilityScore={m.compatibilityScore}
+                                distance={m.distance}
+                                talktoMbrId={m.talktoMbrId ?? null}
+                                onFavorite={(id) => onToggleFavorite(id)}
+                            />
+                        ))}
+                    </div>
+                ) : (
+                    <EmptyState type={view === "favorites" ? "favorites" : "matches"} />
+                )}
             </div>
         </MainLayout>
-    );
-}
-
-function MatchListItem({ match, onToggleFavorite }: { match: MatchItem; onToggleFavorite: (id: number) => void }) {
-    const avatar = match.avatar ?? '/placeholder-user.jpg'
-    const location = match.homeTown || 'Earth'
-    const distanceText = match.distance?.value != null && match.distance?.measure
-        ? ` (${match.distance.value} ${match.distance.measure})`
-        : ''
-
-    return (
-        <div className="rounded-lg border border-gray-100 bg-white p-4 shadow-sm transition-shadow hover:shadow-md dark:border-gray-800 dark:bg-gray-950">
-            <Link href={`/matches/${match.id}`}>
-                <div className="flex gap-4">
-                    {/* Profile Image */}
-                    <div className="relative flex-shrink-0">
-                        <img src={avatar} alt={match.alias ?? 'Profile'} className="h-20 w-20 rounded-full object-cover" />
-                    </div>
-
-                    {/* Content */}
-                    <div className="min-w-0 flex-1">
-                        <div className="mb-1 flex items-start justify-between">
-                            <div>
-                                <h3 className="text-lg font-semibold">{match.alias}{match.age ? `, ${match.age}` : ''}</h3>
-                                <div className="flex items-center text-sm text-gray-500">
-                                    <MapPin className="mr-1 h-3 w-3" />
-                                    {location}{distanceText}
-                                </div>
-                            </div>
-                            <div className="text-right">
-                                <Badge variant="outline" className="mb-1 text-xs">
-                                    {match.compatibilityScore != null ? `${match.compatibilityScore}%` : '—'}
-                                </Badge>
-                                <p className="text-xs text-gray-500">Just now</p>
-                            </div>
-                        </div>
-
-                        <p className="mb-3 line-clamp-2 text-sm text-gray-600 dark:text-gray-400">{match.intro}</p>
-
-                        {/* Actions */}
-                        <div className="flex items-center justify-between">
-                            <Button variant="ghost" size="icon" onClick={(e) => { e.preventDefault(); onToggleFavorite(match.id); }}>
-                                {match.isFavorite ? (
-                                    <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" />
-                                    ) : (
-                                    <Star className="h-5 w-5 text-gray-400" />
-                                    )}
-                            </Button>
-
-                            <div className="flex items-center text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">
-                                View Profile
-                                <ChevronRight className="ml-1 h-4 w-4" />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </Link>
-        </div>
     )
 }
