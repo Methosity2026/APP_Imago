@@ -297,11 +297,18 @@ class ApiController extends Controller
 
         \Illuminate\Support\Facades\Log::info('Imago API Login Response:', $data ?? []);
 
-        if(!empty($data) && $data['MBR_Status'] == 1 && !empty($data['MBR_TOKEN'])){
+        // Check for valid login: MBR_Status can be 0, 1, 2 (valid) or missing/-1 (invalid)
+        // Status 9 (suspended) should still allow login to see account page
+        $validStatuses = [0, 1, 2, 9];
+        $mbrStatus = $data['MBR_Status'] ?? -1;
+
+        if(!empty($data) && in_array($mbrStatus, $validStatuses) && !empty($data['MBR_TOKEN'])){
             $expiryTime = time() + (60*60*24*365);
             // IMPORTANT: set path=/ so cookies are sent to /chatrooms, /matches, etc (not just /api/*)
             setcookie("atoken", $data['MBR_TOKEN'], $expiryTime, "/");
             setcookie("aid", $data['MBR_ID'], $expiryTime, "/");
+            // Store MBR_Status for middleware routing based on user state
+            setcookie("astatus", (string)$mbrStatus, $expiryTime, "/");
             // Store a best-effort alias for Chat_Request (Imago expects MBR_ALias).
             // We derive it from the email prefix (e.g. AI_Liam@... -> AI_Liam) unless the API provides a value.
             $alias = null;
@@ -385,6 +392,75 @@ class ApiController extends Controller
     public function getQuestions(Request $request)
     {
         return CurlHelper::get("IMAGOBase/JS_Question_EN");
+    }
+
+    // ========== MEMBER QUESTIONNAIRE API ==========
+
+    /**
+     * Get member's questionnaire answers
+     * Returns array of answers indexed by Question ID, plus polarity data
+     */
+    public function getMemberQuestionnaire(Request $request)
+    {
+        $token = $_COOKIE['atoken'] ?? null;
+        $mbrId = $_COOKIE['aid'] ?? null;
+
+        if (!$token || !$mbrId) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $raw = CurlHelper::post("MemberQuestionnaire", [
+            "MBR_ID" => (int)$mbrId,
+            "MBR_TOKEN" => $token,
+        ]);
+
+        $decoded = json_decode($raw, true);
+        Log::info('MemberQuestionnaire response:', $decoded ?? ['raw' => $raw]);
+
+        return response()->json($decoded ?? ['raw' => $raw]);
+    }
+
+    /**
+     * Update member's questionnaire answers
+     * Payload: { AnswerCount: int, Question: int[] }
+     * Returns: { MBR_ID, Confirmation, CurrentStatus }
+     */
+    public function updateMemberQuestionnaire(Request $request)
+    {
+        $token = $_COOKIE['atoken'] ?? null;
+        $mbrId = $_COOKIE['aid'] ?? null;
+
+        if (!$token || !$mbrId) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $request->validate([
+            'AnswerCount' => 'required|integer|min:0',
+            'Question' => 'required|array',
+            'Question.*' => 'integer|min:0|max:3',
+        ]);
+
+        $payload = [
+            "MBR_ID" => (int)$mbrId,
+            "MBR_TOKEN" => $token,
+            "AnswerCount" => $request->AnswerCount,
+            "Question" => $request->Question,
+        ];
+
+        Log::info('UpdateAnswers payload:', $payload);
+
+        $raw = CurlHelper::put("UpdateAnswers", $payload);
+        $decoded = json_decode($raw, true);
+
+        Log::info('UpdateAnswers response:', $decoded ?? ['raw' => $raw]);
+
+        // If questionnaire is complete, update the status cookie
+        if (!empty($decoded['CurrentStatus'])) {
+            $expiryTime = time() + (60*60*24*365);
+            setcookie("astatus", (string)$decoded['CurrentStatus'], $expiryTime, "/");
+        }
+
+        return response()->json($decoded ?? ['raw' => $raw]);
     }
 
     // ========== IMAGO CHAT API INTEGRATION ==========

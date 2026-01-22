@@ -46,7 +46,11 @@ Route::prefix("/api")->group(function () {
     Route::get('/registration', [ApiController::class, "getRegistration"]);
     Route::get('/sex', [ApiController::class, "getSex"]);
     Route::get('/questions', [ApiController::class, "getQuestions"]);
-    
+
+    // Member Questionnaire API (requires auth cookies)
+    Route::post('/questionnaire', [ApiController::class, "getMemberQuestionnaire"]);
+    Route::put('/questionnaire', [ApiController::class, "updateMemberQuestionnaire"]);
+
     // Imago Chat API integration (requires auth cookies)
     Route::post('/chat-list', [ApiController::class, "getChatList"]);
     Route::post('/chat-request', [ApiController::class, "requestChat"]);
