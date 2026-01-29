@@ -1,15 +1,28 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import type React from "react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
-import { Camera, X, Upload, Save } from "lucide-react"
+import { Camera, Upload, Save, Trash2 } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 
-export default function ProfileSection() {
+// Type for photo from MemberMedia API
+interface MemberPhoto {
+  IDMedia: number
+  Caption: string
+  MediaLink: string
+  Media_Link?: string // API sometimes returns both
+  StatusCode: number // 0=Unvetted, 1=Validated, 9=Rejected
+}
+
+interface ProfileSectionProps {
+  initialPhotos?: MemberPhoto[]
+}
+
+export default function ProfileSection({ initialPhotos = [] }: ProfileSectionProps) {
   const [bio, setBio] = useState(
     "I love hiking, swimming, and playing basketball on weekends. Always looking for new outdoor adventures!",
   )
@@ -17,12 +30,28 @@ export default function ProfileSection() {
     "/placeholder.svg?height=200&width=200"
   )
   const [photoAlbum, setPhotoAlbum] = useState<
-    { key: string; src: string }[]
-  >([
-    { key: "p1", src: "/placeholder-user.jpg" },
-    { key: "p2", src: "/placeholder-logo.png" },
-    { key: "p3", src: "/placeholder-user.jpg?2" },
-  ])
+    { key: string; src: string; caption?: string; status?: number; id?: number }[]
+  >([])
+
+  // Initialize photos from server-side props (no loading spinner needed)
+  useEffect(() => {
+    if (initialPhotos && initialPhotos.length > 0) {
+      const photos = initialPhotos.map((photo: MemberPhoto) => ({
+        key: `photo-${photo.IDMedia}`,
+        id: photo.IDMedia,
+        src: photo.MediaLink || photo.Media_Link || "",
+        caption: photo.Caption,
+        status: photo.StatusCode,
+      }))
+
+      setPhotoAlbum(photos)
+
+      // Set first photo as profile picture if available
+      if (photos.length > 0 && photos[0].src) {
+        setProfilePicture(photos[0].src)
+      }
+    }
+  }, [initialPhotos])
   const maxPhotos = 5
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState(0)
@@ -172,7 +201,7 @@ export default function ProfileSection() {
           </div>
         </div>
 
-        {/* Photo grid */}
+        {/* Photo grid - photos are pre-loaded from server */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
           {Array.from({ length: maxPhotos }).map((_, slotIndex) => {
             const item = photoAlbum[slotIndex]
@@ -184,7 +213,7 @@ export default function ProfileSection() {
                 >
                   <img
                     src={item.src}
-                    alt={`Album photo ${slotIndex + 1}`}
+                    alt={item.caption || `Album photo ${slotIndex + 1}`}
                     className="h-full w-full object-cover cursor-pointer transition-transform duration-300 group-hover:scale-105"
                     onClick={() => {
                       setLightboxIndex(slotIndex)
@@ -192,26 +221,44 @@ export default function ProfileSection() {
                     }}
                   />
                   {/* Gradient overlay on hover */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
 
                   {/* Photo number badge */}
                   <div className="absolute top-2 left-2 bg-black/50 backdrop-blur-sm text-white text-xs font-medium px-2 py-1 rounded-full">
                     {slotIndex + 1}
                   </div>
 
-                  {/* Delete button */}
+                  {/* Remove photo button - visible on hover */}
                   <button
-                    onClick={() => removePhotoAt(slotIndex)}
-                    className="absolute top-2 right-2 bg-red-500/90 hover:bg-red-600 text-white p-1.5 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-200 hover:scale-110"
-                    aria-label="Remove photo"
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      removePhotoAt(slotIndex)
+                    }}
+                    className="absolute top-2 right-2 p-1.5 bg-red-500/90 hover:bg-red-600 text-white rounded-full opacity-0 group-hover:opacity-100 transition-all duration-300 hover:scale-110 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-red-400 min-h-[32px] min-w-[32px] flex items-center justify-center z-10"
+                    aria-label={`Remove photo ${slotIndex + 1}`}
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
 
-                  {/* View hint on hover */}
-                  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-white/90 dark:bg-black/70 backdrop-blur-sm text-foreground text-xs font-medium px-3 py-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    Click to view
-                  </div>
+                  {/* Status badge - show if photo is pending review (positioned below remove button) */}
+                  {item.status === 0 && (
+                    <div className="absolute top-12 right-2 bg-amber-500/90 text-white text-xs font-medium px-2 py-1 rounded-full">
+                      Pending
+                    </div>
+                  )}
+                  {item.status === 9 && (
+                    <div className="absolute top-12 right-2 bg-red-500/90 text-white text-xs font-medium px-2 py-1 rounded-full">
+                      Rejected
+                    </div>
+                  )}
+
+                  {/* Caption on hover */}
+                  {item.caption && (
+                    <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-white/90 dark:bg-black/70 backdrop-blur-sm text-foreground text-xs font-medium px-3 py-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 max-w-[90%] truncate">
+                      {item.caption}
+                    </div>
+                  )}
                 </div>
               )
             }

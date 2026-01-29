@@ -320,6 +320,14 @@ class ApiController extends Controller
             if (!empty($alias)) {
                 setcookie("aalias", (string)$alias, $expiryTime, "/");
             }
+
+            // Store Preferences from login response (DisplayMode: 1=light, 2=dark)
+            if (!empty($data['Preferences'])) {
+                setcookie("aprefs", json_encode($data['Preferences']), $expiryTime, "/");
+                // Also set display mode cookie for quick access (1=light, 2=dark)
+                $displayMode = $data['Preferences']['DisplayMode'] ?? 1;
+                setcookie("adisplaymode", (string)$displayMode, $expiryTime, "/");
+            }
         }
 
         return $data;
@@ -331,13 +339,45 @@ class ApiController extends Controller
 
         $token = $_COOKIE['atoken'];
         $mbrId = $_COOKIE['aid'];
-        
+
         return CurlHelper::post("MemberMatches", [
             "MBR_ID" => $mbrId,
             "MBR_TOKEN" => $token,
             "UNC" => 5,
             "OnlyFavorite" => $onlyFavorites
         ]);
+    }
+
+    /**
+     * Toggle favorite status for a match
+     * InFavorite: 1 = add to favorites, 0 = remove from favorites
+     * Returns: { "Status": 1 } on success
+     */
+    public function toggleFavorite(Request $request)
+    {
+        $token = $_COOKIE['atoken'] ?? null;
+        $mbrId = $_COOKIE['aid'] ?? null;
+
+        if (!$token || !$mbrId) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $request->validate([
+            'Match_ID' => 'required|integer',
+            'InFavorite' => 'required|integer|in:0,1',
+        ]);
+
+        $raw = CurlHelper::put("Favorite", [
+            "MBR_ID" => (int)$mbrId,
+            "MBR_TOKEN" => $token,
+            "Match_ID" => (int)$request->Match_ID,
+            "InFavorite" => (int)$request->InFavorite,
+        ]);
+
+        $decoded = json_decode($raw, true);
+        Log::info('Favorite toggle response:', $decoded ?? ['raw' => $raw]);
+
+        return response()->json($decoded ?? ['raw' => $raw]);
     }
 
     public function getMatchProfile(Request $request){
@@ -366,6 +406,31 @@ class ApiController extends Controller
             "UNC" => 5
         ]);
 
+    }
+
+    /**
+     * Get member's photo album
+     * Returns array of images with IDMedia, Caption, MediaLink, StatusCode
+     * StatusCode: 0=Unvetted, 1=Validated, 9=Rejected
+     */
+    public function getMemberMedia(Request $request)
+    {
+        $token = $_COOKIE['atoken'] ?? null;
+        $mbrId = $_COOKIE['aid'] ?? null;
+
+        if (!$token || !$mbrId) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $raw = CurlHelper::post("MemberMedia", [
+            "MBR_ID" => (int)$mbrId,
+            "MBR_TOKEN" => $token,
+        ]);
+
+        $decoded = json_decode($raw, true);
+        Log::info('MemberMedia response:', $decoded ?? ['raw' => $raw]);
+
+        return response()->json($decoded ?? ['raw' => $raw]);
     }
 
     // Reference data endpoints used by registration/questions flows
@@ -609,6 +674,113 @@ class ApiController extends Controller
         ]);
         $decoded = json_decode($raw, true);
         return response()->json($decoded ?? ['raw' => $raw]);
+    }
+
+    // ========== ACCOUNT & PREFERENCES API ==========
+
+    /**
+     * Verify user password before allowing access to Account section
+     * Returns: { AllowAccess: true/false }
+     */
+    public function accountUnlock(Request $request)
+    {
+        $request->validate([
+            'password' => 'required|string',
+        ]);
+
+        $token = $_COOKIE['atoken'] ?? null;
+        $mbrId = $_COOKIE['aid'] ?? null;
+
+        if (!$token || !$mbrId) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $raw = CurlHelper::get("AccountUnlock", [
+            "MBR_ID" => (int)$mbrId,
+            "MBR_TOKEN" => $token,
+            "User_PWD" => $request->password,
+        ]);
+
+        $decoded = json_decode($raw, true);
+        Log::info('AccountUnlock response:', $decoded ?? ['raw' => $raw]);
+
+        return response()->json($decoded ?? ['raw' => $raw]);
+    }
+
+    /**
+     * Update user preferences (DisplayMode, etc.)
+     * DisplayMode: 1 = Light, 2 = Dark
+     */
+    public function updatePreferences(Request $request)
+    {
+        $token = $_COOKIE['atoken'] ?? null;
+        $mbrId = $_COOKIE['aid'] ?? null;
+
+        if (!$token || !$mbrId) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        // Build payload with MBR_ID, MBR_TOKEN and all preferences
+        $payload = [
+            "MBR_ID" => (int)$mbrId,
+            "MBR_TOKEN" => $token,
+        ];
+
+        // Add DisplayMode if provided (1=Light, 2=Dark)
+        if ($request->has('DisplayMode')) {
+            $payload['DisplayMode'] = (int)$request->DisplayMode;
+        }
+
+        // Add any other preferences from the request
+        $allowedPrefs = ['AutoPlay', 'ShowOnlineStatus', 'AllowFriendRequests', 'AllowMessages', 'Language', 'Timezone'];
+        foreach ($allowedPrefs as $pref) {
+            if ($request->has($pref)) {
+                $payload[$pref] = $request->$pref;
+            }
+        }
+
+        Log::info('UpdatePreferences payload:', $payload);
+
+        $raw = CurlHelper::put("UpdatePreferences", $payload);
+        $decoded = json_decode($raw, true);
+
+        Log::info('UpdatePreferences response:', $decoded ?? ['raw' => $raw]);
+
+        // Update the display mode cookie if it was changed
+        if ($request->has('DisplayMode')) {
+            $expiryTime = time() + (60*60*24*365);
+            setcookie("adisplaymode", (string)$request->DisplayMode, $expiryTime, "/");
+        }
+
+        return response()->json($decoded ?? ['raw' => $raw]);
+    }
+
+    /**
+     * Get current user preferences
+     * Returns preferences including DisplayMode (1=Light, 2=Dark)
+     */
+    public function getPreferences(Request $request)
+    {
+        $token = $_COOKIE['atoken'] ?? null;
+        $mbrId = $_COOKIE['aid'] ?? null;
+
+        if (!$token || !$mbrId) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        // Try to get from cookie first (set during login)
+        $prefsFromCookie = $_COOKIE['aprefs'] ?? null;
+        if ($prefsFromCookie) {
+            $decoded = json_decode($prefsFromCookie, true);
+            if ($decoded) {
+                return response()->json($decoded);
+            }
+        }
+
+        // Fallback: return default preferences
+        return response()->json([
+            'DisplayMode' => 1, // Default to light mode
+        ]);
     }
 
 }

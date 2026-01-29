@@ -16,6 +16,19 @@ import PreferencesSection from "@/components/preferences-section"
 import QASection from "@/components/qa-section"
 import { UserCircle, Bell, CreditCard, Settings, ListChecks, HelpCircle } from "lucide-react"
 
+// Type for photo from Imago MemberMedia API
+interface MemberPhoto {
+  IDMedia: number
+  Caption: string
+  MediaLink: string
+  Media_Link?: string
+  StatusCode: number
+}
+
+interface AccountDashboardProps {
+  initialPhotos?: MemberPhoto[]
+}
+
 // Navigation tabs configuration
 const navTabs = [
   { id: "profile", label: "Profile", icon: UserCircle },
@@ -28,7 +41,7 @@ const navTabs = [
 
 type TabId = (typeof navTabs)[number]["id"]
 
-export default function AccountDashboard() {
+export default function AccountDashboard({ initialPhotos = [] }: AccountDashboardProps) {
   const [activeTab, setActiveTab] = useState<TabId>("profile")
 
   return (
@@ -83,7 +96,7 @@ export default function AccountDashboard() {
       <div className="flex-1 p-4 sm:p-6">
         <Card className="border-0 sm:border shadow-none sm:shadow-sm">
           <CardContent className="p-4 sm:p-6">
-            {activeTab === "profile" && <ProfileSection />}
+            {activeTab === "profile" && <ProfileSection initialPhotos={initialPhotos} />}
             {activeTab === "notifications" && <NotificationSettings />}
             {activeTab === "membership" && <MembershipSection />}
             {activeTab === "account" && <AccountSettings />}

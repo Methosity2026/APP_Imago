@@ -2,13 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 
 export type Appearance = 'light' | 'dark' | 'system';
 
-// Helper to get the current user ID from cookies
-const getUserId = (): string | null => {
+// Helper to get cookie value
+const getCookie = (name: string): string | null => {
     if (typeof document === 'undefined') {
         return null;
     }
-    const match = document.cookie.match(/(?:^|; )aid=([^;]*)/);
-    return match ? match[1] : null;
+    const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+    return match ? decodeURIComponent(match[1]) : null;
+};
+
+// Helper to get the current user ID from cookies
+const getUserId = (): string | null => {
+    return getCookie('aid');
 };
 
 // Build the localStorage key (user-specific if logged in)
@@ -54,11 +59,39 @@ const handleSystemThemeChange = () => {
     applyTheme(currentAppearance || 'system');
 };
 
-export function initializeTheme() {
+/**
+ * Get initial appearance from API cookie (set during login) or localStorage
+ * DisplayMode from Imago API: 1 = Light, 2 = Dark
+ */
+const getInitialAppearance = (): Appearance => {
     const storageKey = getStorageKey();
-    const savedAppearance = (localStorage.getItem(storageKey) as Appearance) || 'system';
+    
+    // First check localStorage (user may have changed it since login)
+    const savedAppearance = localStorage.getItem(storageKey) as Appearance | null;
+    if (savedAppearance) {
+        return savedAppearance;
+    }
+    
+    // Check for API display mode cookie (set during login)
+    const displayModeCookie = getCookie('adisplaymode');
+    if (displayModeCookie) {
+        // DisplayMode: 1 = Light, 2 = Dark
+        return displayModeCookie === '2' ? 'dark' : 'light';
+    }
+    
+    // Default to system
+    return 'system';
+};
 
-    applyTheme(savedAppearance);
+export function initializeTheme() {
+    const appearance = getInitialAppearance();
+    applyTheme(appearance);
+
+    // Store in localStorage so future calls use this value
+    const storageKey = getStorageKey();
+    if (!localStorage.getItem(storageKey)) {
+        localStorage.setItem(storageKey, appearance);
+    }
 
     // Add the event listener for system theme changes...
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
@@ -78,13 +111,17 @@ export function useAppearance() {
         // Store in cookie for SSR (still global, but localStorage takes priority)
         setCookie('appearance', mode);
 
+        // Also update the API display mode cookie for consistency
+        // DisplayMode: 1 = Light, 2 = Dark
+        const displayMode = mode === 'dark' ? '2' : '1';
+        setCookie('adisplaymode', displayMode);
+
         applyTheme(mode);
     }, []);
 
     useEffect(() => {
-        const storageKey = getStorageKey();
-        const savedAppearance = localStorage.getItem(storageKey) as Appearance | null;
-        updateAppearance(savedAppearance || 'system');
+        const initialAppearance = getInitialAppearance();
+        updateAppearance(initialAppearance);
 
         return () => mediaQuery()?.removeEventListener('change', handleSystemThemeChange);
     }, [updateAppearance]);

@@ -5,9 +5,18 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { AlertCircle, Save, Eye, EyeOff } from "lucide-react"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { AlertCircle, Save, Eye, EyeOff, Lock, Loader2, ShieldCheck } from "lucide-react"
 
 export default function AccountSettings() {
+  // Password verification state
+  const [isUnlocked, setIsUnlocked] = useState(false)
+  const [unlockPassword, setUnlockPassword] = useState("")
+  const [showUnlockPassword, setShowUnlockPassword] = useState(false)
+  const [isVerifying, setIsVerifying] = useState(false)
+  const [verifyError, setVerifyError] = useState<string | null>(null)
+
+  // Account settings state
   const [email, setEmail] = useState("john.doe@example.com")
   const [newEmail, setNewEmail] = useState("")
   const [currentPassword, setCurrentPassword] = useState("")
@@ -16,6 +25,38 @@ export default function AccountSettings() {
   const [showCurrentPassword, setShowCurrentPassword] = useState(false)
   const [showNewPassword, setShowNewPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+
+  const handleUnlock = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setIsVerifying(true)
+    setVerifyError(null)
+
+    try {
+      const response = await fetch('/api/account-unlock', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          password: unlockPassword,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (response.ok && (data.AllowAccess === true || data.AllowAccess === 1)) {
+        setIsUnlocked(true)
+        setUnlockPassword("")
+      } else {
+        setVerifyError("Invalid password. Please try again.")
+      }
+    } catch (error) {
+      console.error('Error verifying password:', error)
+      setVerifyError("Network error. Please try again.")
+    } finally {
+      setIsVerifying(false)
+    }
+  }
 
   const handleEmailChange = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -35,11 +76,88 @@ export default function AccountSettings() {
     setConfirmPassword("")
   }
 
+  // Show password verification screen if not unlocked
+  if (!isUnlocked) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+              <Lock className="h-6 w-6 text-primary" />
+            </div>
+            <CardTitle className="text-xl">Verify Your Identity</CardTitle>
+            <CardDescription>
+              For your security, please enter your password to access account settings
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleUnlock} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="unlock-password">Password</Label>
+                <div className="relative">
+                  <Input
+                    id="unlock-password"
+                    type={showUnlockPassword ? "text" : "password"}
+                    value={unlockPassword}
+                    onChange={(e) => setUnlockPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    required
+                    autoFocus
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    onClick={() => setShowUnlockPassword(!showUnlockPassword)}
+                  >
+                    {showUnlockPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              {verifyError && (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{verifyError}</AlertDescription>
+                </Alert>
+              )}
+
+              <Button
+                type="submit"
+                className="w-full min-h-[44px]"
+                disabled={isVerifying || !unlockPassword}
+              >
+                {isVerifying ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Verifying...
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="mr-2 h-4 w-4" />
+                    Verify & Continue
+                  </>
+                )}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  // Show account settings once unlocked
   return (
     <div className="space-y-6 sm:space-y-8">
-      <div>
-        <h2 className="text-xl sm:text-2xl font-bold tracking-tight">Account Settings</h2>
-        <p className="text-sm sm:text-base text-muted-foreground">Manage your account credentials</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight">Account Settings</h2>
+          <p className="text-sm sm:text-base text-muted-foreground">Manage your account credentials</p>
+        </div>
+        <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
+          <ShieldCheck className="h-4 w-4" />
+          <span className="hidden sm:inline">Verified</span>
+        </div>
       </div>
 
       <Separator className="bg-gradient-to-r from-pink-500 to-purple-500 h-[2px] opacity-80" />

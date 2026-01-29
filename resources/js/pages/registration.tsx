@@ -7,6 +7,14 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Textarea } from "@/components/ui/textarea"
 import { Slider } from "@/components/ui/slider"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import {
   ArrowLeft,
   ArrowRight,
@@ -27,6 +35,7 @@ import {
   CheckCircle,
   Loader2,
   Edit3,
+  ChevronDown,
 } from "lucide-react"
 import { Link } from "@inertiajs/react"
 import { apiCall } from "@/api"
@@ -128,6 +137,37 @@ type PhotoSlot = {
   preview: string | null
 }
 
+// ===================== COUNTRIES =====================
+const COUNTRIES = [
+  { code: "CA", name: "Canada" },
+  { code: "US", name: "United States" },
+  { code: "FR", name: "France" },
+  { code: "GB", name: "United Kingdom" },
+  { code: "DE", name: "Germany" },
+  { code: "IT", name: "Italy" },
+  { code: "ES", name: "Spain" },
+  { code: "MX", name: "Mexico" },
+  { code: "BR", name: "Brazil" },
+  { code: "AU", name: "Australia" },
+]
+
+// ===================== CANADIAN PROVINCES =====================
+const CANADIAN_PROVINCES = [
+  { code: "AB", name: "Alberta" },
+  { code: "BC", name: "British Columbia" },
+  { code: "MB", name: "Manitoba" },
+  { code: "NB", name: "New Brunswick" },
+  { code: "NL", name: "Newfoundland and Labrador" },
+  { code: "NS", name: "Nova Scotia" },
+  { code: "NT", name: "Northwest Territories" },
+  { code: "NU", name: "Nunavut" },
+  { code: "ON", name: "Ontario" },
+  { code: "PE", name: "Prince Edward Island" },
+  { code: "QC", name: "Quebec" },
+  { code: "SK", name: "Saskatchewan" },
+  { code: "YT", name: "Yukon" },
+]
+
 // ===================== FORM STATE =====================
 type FormState = {
   // Login
@@ -138,8 +178,9 @@ type FormState = {
   firstName: string
   address: string
   city: string
-  state: string
-  zipCode: string
+  country: string
+  province: string
+  postalCode: string
   mobile: string
   // Geolocation
   searchRadius: number
@@ -195,8 +236,9 @@ const initialFormState: FormState = {
   firstName: "",
   address: "",
   city: "",
-  state: "",
-  zipCode: "",
+  country: "Canada",
+  province: "QC",
+  postalCode: "",
   mobile: "",
   searchRadius: 50,
   mySex: "",
@@ -243,6 +285,9 @@ export default function Registration() {
   const [aliasStatus, setAliasStatus] = useState<"idle" | "checking" | "available" | "taken" | "invalid">("idle")
   const [passwordFocused, setPasswordFocused] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  // UI states for form controls
+  const [otherLanguagesOpen, setOtherLanguagesOpen] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submitSuccess, setSubmitSuccess] = useState(false)
 
@@ -630,8 +675,9 @@ export default function Registration() {
         firstName: formState.firstName,
         address: formState.address,
         city: formState.city,
-        state: formState.state,
-        zipCode: formState.zipCode,
+        country: formState.country,
+        province: formState.province,
+        postalCode: formState.postalCode,
         mobile: formState.mobile,
         searchRadius: formState.searchRadius,
         mySex: formState.mySex,
@@ -809,44 +855,103 @@ export default function Registration() {
               className="mt-1"
             />
           </div>
+          {/* City */}
           <div className="col-span-2">
-            <Label className="text-sm font-medium text-gray-700">{labels?.Address1 || "Address"}</Label>
-            <Input
-              value={formState.address}
-              onChange={(e) => updateForm("address", e.target.value)}
-              className="mt-1"
-            />
-          </div>
-          <div>
             <Label className="text-sm font-medium text-gray-700">{labels?.City || "City"}</Label>
             <Input
               value={formState.city}
               onChange={(e) => updateForm("city", e.target.value)}
-              className="mt-1"
+              placeholder="Your city"
+              className="mt-1 h-11 rounded-xl"
             />
           </div>
+          {/* Country */}
           <div>
-            <Label className="text-sm font-medium text-gray-700">{labels?.State || "State"}</Label>
+            <Label className="text-sm font-medium text-gray-700">Country</Label>
+            <Select
+              value={formState.country}
+              onValueChange={(value) => {
+                updateForm("country", value)
+                if (value !== "Canada") {
+                  updateForm("province", "")
+                } else {
+                  updateForm("province", "QC")
+                }
+              }}
+            >
+              <SelectTrigger 
+                className="mt-1 h-11 rounded-xl bg-white border-gray-300 text-gray-800 font-medium hover:border-pink-400 focus:ring-2 focus:ring-pink-500 focus:border-pink-500 transition-all duration-200 [&_svg]:text-gray-600 [&_svg]:opacity-100"
+              >
+                <SelectValue placeholder="Select country" className="text-gray-800" />
+              </SelectTrigger>
+              <SelectContent className="max-h-60 rounded-xl bg-white border-2 border-gray-300 shadow-2xl p-1">
+                {COUNTRIES.map((country) => (
+                  <SelectItem 
+                    key={country.code} 
+                    value={country.name} 
+                    className="text-gray-800 font-medium py-3 px-4 my-0.5 rounded-lg hover:bg-pink-100 hover:text-pink-700 focus:bg-pink-100 focus:text-pink-700 data-[state=checked]:bg-pink-500 data-[state=checked]:text-white cursor-pointer transition-all"
+                  >
+                    {country.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {/* Province (Only show for Canada) */}
+          {formState.country === "Canada" ? (
+            <div>
+              <Label className="text-sm font-medium text-gray-700">Province</Label>
+              <Select
+                value={formState.province}
+                onValueChange={(value) => updateForm("province", value)}
+              >
+                <SelectTrigger 
+                  className="mt-1 h-11 rounded-xl bg-white border-gray-300 text-gray-800 font-medium hover:border-pink-400 focus:ring-2 focus:ring-pink-500 focus:border-pink-500 transition-all duration-200 [&_svg]:text-gray-600 [&_svg]:opacity-100"
+                >
+                  <SelectValue placeholder="Select province" className="text-gray-800" />
+                </SelectTrigger>
+                <SelectContent className="max-h-60 rounded-xl bg-white border-2 border-gray-300 shadow-2xl p-1">
+                  {CANADIAN_PROVINCES.map((prov) => (
+                    <SelectItem 
+                      key={prov.code} 
+                      value={prov.code} 
+                      className="text-gray-800 font-medium py-3 px-4 my-0.5 rounded-lg hover:bg-pink-100 hover:text-pink-700 focus:bg-pink-100 focus:text-pink-700 data-[state=checked]:bg-pink-500 data-[state=checked]:text-white cursor-pointer transition-all"
+                    >
+                      {prov.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : (
+            <div>
+              <Label className="text-sm font-medium text-gray-700">State / Region</Label>
+              <Input
+                value={formState.province}
+                onChange={(e) => updateForm("province", e.target.value)}
+                placeholder="Enter state or region"
+                className="mt-1 h-11 rounded-xl border-gray-300 text-gray-800 focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+              />
+            </div>
+          )}
+          {/* Postal Code */}
+          <div>
+            <Label className="text-sm font-medium text-gray-700">Postal code</Label>
             <Input
-              value={formState.state}
-              onChange={(e) => updateForm("state", e.target.value)}
-              className="mt-1"
+              value={formState.postalCode}
+              onChange={(e) => updateForm("postalCode", e.target.value.toUpperCase())}
+              placeholder="A1A 1A1"
+              className="mt-1 h-11 rounded-xl"
             />
           </div>
+          {/* Phone */}
           <div>
-            <Label className="text-sm font-medium text-gray-700">{labels?.ZipCode || "Zip"}</Label>
-            <Input
-              value={formState.zipCode}
-              onChange={(e) => updateForm("zipCode", e.target.value)}
-              className="mt-1"
-            />
-          </div>
-          <div>
-            <Label className="text-sm font-medium text-gray-700">{labels?.Mobile || "Mobile"}</Label>
+            <Label className="text-sm font-medium text-gray-700">Phone (optional)</Label>
             <Input
               value={formState.mobile}
               onChange={(e) => updateForm("mobile", e.target.value)}
-              className="mt-1"
+              placeholder="+1 (555) 123-4567"
+              className="mt-1 h-11 rounded-xl"
             />
           </div>
         </div>
@@ -956,6 +1061,18 @@ export default function Registration() {
     )
   }
 
+  // Generate years list (moved outside render function for performance)
+  const birthYears = useMemo(() => {
+    const currentYear = new Date().getFullYear()
+    const minYear = 1926
+    const maxYear = currentYear - 18
+    const arr: string[] = []
+    for (let y = maxYear; y >= minYear; y--) {
+      arr.push(y.toString())
+    }
+    return arr
+  }, [])
+
   const renderAgeStep = () => {
     const age = registrationData?.Age
     const options = age?.Option || []
@@ -965,15 +1082,34 @@ export default function Registration() {
       <div className="space-y-6">
         <div className="space-y-3">
           <Label className="font-semibold text-gray-800 text-sm">{age?.MyAge || "Year of birth?"}</Label>
-          <Input
-            type="number"
+          
+          {/* Clean single dropdown for birth year */}
+          <Select
             value={formState.birthYear}
-            onChange={(e) => updateForm("birthYear", e.target.value)}
-            placeholder="1990"
-            min="1920"
-            max="2010"
-            className="h-12 text-lg text-center rounded-xl"
-          />
+            onValueChange={(value) => updateForm("birthYear", value)}
+          >
+            <SelectTrigger 
+              className="w-full h-14 text-lg rounded-xl bg-white border-gray-300 text-gray-800 font-medium hover:border-pink-400 focus:ring-2 focus:ring-pink-500 focus:border-pink-500 transition-all duration-200 [&_svg]:text-gray-600 [&_svg]:opacity-100"
+              style={formState.birthYear ? { borderColor: stepColor, backgroundColor: `${stepColor}10` } : {}}
+            >
+              <SelectValue placeholder="Select your birth year..." className="text-gray-800" />
+            </SelectTrigger>
+            <SelectContent className="max-h-64 rounded-xl bg-white border-2 border-gray-300 shadow-2xl p-1">
+              {birthYears.map((year) => (
+                <SelectItem 
+                  key={year} 
+                  value={year} 
+                  className="text-gray-800 font-medium text-base py-3 px-4 my-0.5 rounded-lg hover:bg-pink-100 hover:text-pink-700 focus:bg-pink-100 focus:text-pink-700 data-[state=checked]:bg-pink-500 data-[state=checked]:text-white cursor-pointer transition-all"
+                >
+                  {year}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <p className="text-xs text-gray-500 text-center">
+            Type to search when dropdown is open (e.g. type "1990")
+          </p>
         </div>
         <div className="space-y-3 pt-4 border-t">
           <h3 className="font-semibold text-gray-800 text-sm">{age?.SubHeader || "I would like to meet someone whose age is..."}</h3>
@@ -1011,32 +1147,110 @@ export default function Registration() {
   }
 
   const renderCommunicationStep = () => {
-    const languages = languageData?.language || []
+    const allLanguages = languageData?.language || []
     const stepColor = steps[currentStep]?.color || "#EF4444"
 
+    // Primary languages (English, French, Spanish) - displayed as prominent tabs
+    const primaryLanguageCodes = ["EN", "FR", "ES", "ENG", "FRE", "SPA", "en", "fr", "es"]
+    const primaryLanguages = allLanguages.filter(
+      (lang) => 
+        primaryLanguageCodes.includes(lang.ISO_Code) ||
+        lang.Language?.toLowerCase().includes("english") ||
+        lang.Language?.toLowerCase().includes("french") ||
+        lang.Language?.toLowerCase().includes("français") ||
+        lang.Language?.toLowerCase().includes("spanish") ||
+        lang.Language?.toLowerCase().includes("español")
+    )
+    
+    // Other languages - displayed in collapsible dropdown
+    const otherLanguages = allLanguages.filter(
+      (lang) => !primaryLanguages.some((p) => p.ISO_Code === lang.ISO_Code)
+    )
+
     return (
-      <div className="space-y-4">
+      <div className="space-y-6">
         <p className="text-gray-600 text-sm text-center">
           {registrationData?.Communication?.LanguageCaption || "Select languages you speak"}
         </p>
-        <div className="grid grid-cols-2 gap-2 max-h-72 overflow-y-auto">
-          {languages.map((lang) => {
-            const isSelected = formState.languages.includes(lang.ISO_Code)
-            return (
-              <div
-                key={lang.ISO_Code || lang.Language}
-                className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                  isSelected ? "" : "border-gray-100 hover:border-gray-200"
-                }`}
-                style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}10` } : {}}
-                onClick={() => toggleArrayValue("languages", lang.ISO_Code)}
-              >
-                <Checkbox checked={isSelected} onCheckedChange={() => toggleArrayValue("languages", lang.ISO_Code)} />
-                <span className="text-sm text-gray-900">{lang.InUnicode?.trim() || lang.Language}</span>
-              </div>
-            )
-          })}
+
+        {/* Primary Languages - Prominent Tabs */}
+        <div className="space-y-2">
+          <Label className="text-sm font-medium text-gray-700">Main Languages</Label>
+          <div className="flex gap-2 flex-wrap justify-center">
+            {primaryLanguages.map((lang) => {
+              const isSelected = formState.languages.includes(lang.ISO_Code)
+              return (
+                <button
+                  key={lang.ISO_Code || lang.Language}
+                  type="button"
+                  onClick={() => toggleArrayValue("languages", lang.ISO_Code)}
+                  className={`px-6 py-3 rounded-xl border-2 font-medium text-sm transition-all ${
+                    isSelected 
+                      ? "text-white shadow-md scale-105" 
+                      : "border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50"
+                  }`}
+                  style={isSelected ? { 
+                    borderColor: stepColor, 
+                    backgroundColor: stepColor,
+                  } : {}}
+                >
+                  <span className="flex items-center gap-2">
+                    {isSelected && <Check className="w-4 h-4" />}
+                    {lang.InUnicode?.trim() || lang.Language}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         </div>
+
+        {/* Other Languages - Collapsible Dropdown */}
+        {otherLanguages.length > 0 && (
+          <Collapsible open={otherLanguagesOpen} onOpenChange={setOtherLanguagesOpen}>
+            <CollapsibleTrigger asChild>
+              <Button
+                variant="outline"
+                className="w-full justify-between h-12 rounded-xl border-2 border-gray-200 hover:border-gray-300"
+              >
+                <span className="flex items-center gap-2">
+                  <MessageCircle className="w-4 h-4" />
+                  Other Languages
+                </span>
+                <ChevronDown className={`w-4 h-4 transition-transform ${otherLanguagesOpen ? "rotate-180" : ""}`} />
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="mt-2">
+              <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto p-3 bg-white border-2 border-gray-200 rounded-xl">
+                {otherLanguages.map((lang) => {
+                  const isSelected = formState.languages.includes(lang.ISO_Code)
+                  return (
+                    <div
+                      key={lang.ISO_Code || lang.Language}
+                      className={`flex items-center space-x-2 p-2 rounded-lg border cursor-pointer transition-all text-sm ${
+                        isSelected ? "border-2" : "border-gray-200 hover:border-gray-300 bg-white"
+                      }`}
+                      style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}10` } : {}}
+                      onClick={() => toggleArrayValue("languages", lang.ISO_Code)}
+                    >
+                      <Checkbox 
+                        checked={isSelected} 
+                        onCheckedChange={() => toggleArrayValue("languages", lang.ISO_Code)} 
+                      />
+                      <span className="text-gray-900 truncate">{lang.InUnicode?.trim() || lang.Language}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
+        )}
+
+        {/* Selected Languages Summary */}
+        {formState.languages.length > 0 && (
+          <div className="text-center text-sm text-gray-500">
+            {formState.languages.length} language{formState.languages.length > 1 ? "s" : ""} selected
+          </div>
+        )}
       </div>
     )
   }

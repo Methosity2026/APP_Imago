@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Helpers\CurlHelper;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
 class FrontendController extends Controller
@@ -33,8 +35,29 @@ class FrontendController extends Controller
         ]);
     }
     
-    public function getAccount(){
-        return Inertia::render('account');
+    public function getAccount(Request $request){
+        // Pre-fetch member photos so they're available immediately (no loading spinner)
+        $initialPhotos = [];
+        
+        $token = $request->cookie('atoken') ?? $_COOKIE['atoken'] ?? null;
+        $mbrId = $request->cookie('aid') ?? $_COOKIE['aid'] ?? null;
+
+        if ($token && $mbrId) {
+            try {
+                $raw = CurlHelper::post("MemberMedia", [
+                    "MBR_ID" => (int)$mbrId,
+                    "MBR_TOKEN" => $token,
+                ]);
+                $decoded = json_decode($raw, true);
+                $initialPhotos = $decoded['Image'] ?? [];
+            } catch (\Exception $e) {
+                Log::warning('Failed to pre-fetch member photos: ' . $e->getMessage());
+            }
+        }
+
+        return Inertia::render('account', [
+            'initialPhotos' => $initialPhotos,
+        ]);
     }
 
     public function getChatrooms(){

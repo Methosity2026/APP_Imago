@@ -39,7 +39,11 @@ Route::prefix("/api")->group(function () {
     Route::get('/match-profile', [ApiController::class, "getMatchProfile"]);
     // Use POST for matches to comply with upstream requirement and our proxy
     Route::post('/matches', [MatchController::class, 'index']);
+    // Toggle favorite status for a match
+    Route::put('/favorite', [ApiController::class, "toggleFavorite"]);
     Route::get('/notifications', [ApiController::class, "getNotifications"]);
+    // Get member's photo album
+    Route::get('/media', [ApiController::class, "getMemberMedia"]);
     // Reference data endpoints used by registration/questions flows
     Route::get('/activities', [ApiController::class, "getActivities"]);
     Route::get('/language', [ApiController::class, "getLanguage"]);
@@ -57,6 +61,11 @@ Route::prefix("/api")->group(function () {
     Route::put('/chat-accept', [ApiController::class, "acceptChat"]);
     Route::put('/chat-suspend', [ApiController::class, "suspendChat"]);
     Route::put('/chat-reactivate', [ApiController::class, "reactivateChat"]);
+
+    // Account & Preferences API
+    Route::post('/account-unlock', [ApiController::class, "accountUnlock"]);
+    Route::get('/preferences', [ApiController::class, "getPreferences"]);
+    Route::put('/preferences', [ApiController::class, "updatePreferences"]);
 });
 
 require __DIR__.'/settings.php';

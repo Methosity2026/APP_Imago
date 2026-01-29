@@ -4,8 +4,15 @@ import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Save } from "lucide-react"
+import { Save, Loader2, CheckCircle2 } from "lucide-react"
 import { useAppearance } from "@/hooks/use-appearance"
+
+// Helper to get cookie value
+const getCookie = (name: string): string | null => {
+  if (typeof document === 'undefined') return null
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`))
+  return match ? decodeURIComponent(match[1]) : null
+}
 
 export default function PreferencesSection() {
   const { appearance, updateAppearance } = useAppearance()
@@ -20,6 +27,24 @@ export default function PreferencesSection() {
 
   const [language, setLanguage] = useState("en")
   const [timezone, setTimezone] = useState("UTC")
+  const [isSaving, setIsSaving] = useState(false)
+  const [saveSuccess, setSaveSuccess] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+
+  // Load preferences from cookie on mount
+  useEffect(() => {
+    const displayModeCookie = getCookie('adisplaymode')
+    if (displayModeCookie) {
+      // DisplayMode: 1 = Light, 2 = Dark
+      const isDark = displayModeCookie === '2'
+      setPreferences((prev) => ({
+        ...prev,
+        darkMode: isDark,
+      }))
+      // Sync with appearance hook
+      updateAppearance(isDark ? 'dark' : 'light')
+    }
+  }, [])
 
   // Keep the switch in sync if the theme changes elsewhere
   useEffect(() => {
@@ -40,13 +65,60 @@ export default function PreferencesSection() {
     if (preference === "darkMode") {
       updateAppearance(newValue ? "dark" : "light")
     }
+
+    // Clear any previous save status
+    setSaveSuccess(false)
+    setSaveError(null)
+  }
+
+  const handleSavePreferences = async () => {
+    setIsSaving(true)
+    setSaveSuccess(false)
+    setSaveError(null)
+
+    try {
+      // DisplayMode: 1 = Light, 2 = Dark
+      const displayMode = preferences.darkMode ? 2 : 1
+
+      const response = await fetch('/api/preferences', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          DisplayMode: displayMode,
+          // Future: add other preferences as Imago API supports them
+          // AutoPlay: preferences.autoPlay,
+          // ShowOnlineStatus: preferences.showOnlineStatus,
+          // AllowFriendRequests: preferences.allowFriendRequests,
+          // AllowMessages: preferences.allowMessages,
+          // Language: language,
+          // Timezone: timezone,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (response.ok && !data.error) {
+        setSaveSuccess(true)
+        // Auto-hide success message after 3 seconds
+        setTimeout(() => setSaveSuccess(false), 3000)
+      } else {
+        setSaveError(data.error || 'Failed to save preferences')
+      }
+    } catch (error) {
+      console.error('Error saving preferences:', error)
+      setSaveError('Network error. Please try again.')
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   return (
     <div className="space-y-6 sm:space-y-8">
       <div>
         <h2 className="text-xl sm:text-2xl font-bold tracking-tight">Preferences</h2>
-        <p className="text-sm sm:text-base text-muted-foreground">Manage your inscription preferences and settings</p>
+        <p className="text-sm sm:text-base text-muted-foreground">Manage your application preferences and settings</p>
       </div>
 
       <Separator className="bg-gradient-to-r from-pink-500 to-purple-500 h-[2px] opacity-80" />
@@ -180,11 +252,39 @@ export default function PreferencesSection() {
         </div>
       </div>
 
-      {/* Save button */}
-      <div className="flex justify-end pt-2">
-        <Button className="w-full sm:w-auto flex items-center justify-center gap-2 min-h-[44px]">
-          <Save className="h-4 w-4" />
-          Save Preferences
+      {/* Save button with status */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
+        {/* Status messages */}
+        <div className="flex-1">
+          {saveSuccess && (
+            <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
+              <CheckCircle2 className="h-4 w-4" />
+              Preferences saved successfully!
+            </div>
+          )}
+          {saveError && (
+            <div className="text-sm text-red-600 dark:text-red-400">
+              {saveError}
+            </div>
+          )}
+        </div>
+
+        <Button
+          onClick={handleSavePreferences}
+          disabled={isSaving}
+          className="w-full sm:w-auto flex items-center justify-center gap-2 min-h-[44px]"
+        >
+          {isSaving ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Saving...
+            </>
+          ) : (
+            <>
+              <Save className="h-4 w-4" />
+              Save Preferences
+            </>
+          )}
         </Button>
       </div>
     </div>
