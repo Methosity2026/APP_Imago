@@ -879,18 +879,12 @@ export default function Registration() {
                 }
               }}
             >
-              <SelectTrigger 
-                className="mt-1 h-11 rounded-xl bg-white border-gray-300 text-gray-800 font-medium hover:border-pink-400 focus:ring-2 focus:ring-pink-500 focus:border-pink-500 transition-all duration-200 [&_svg]:text-gray-600 [&_svg]:opacity-100"
-              >
-                <SelectValue placeholder="Select country" className="text-gray-800" />
+              <SelectTrigger className="mt-1 h-11">
+                <SelectValue placeholder="Select country" />
               </SelectTrigger>
-              <SelectContent className="max-h-60 rounded-xl bg-white border-2 border-gray-300 shadow-2xl p-1">
+              <SelectContent>
                 {COUNTRIES.map((country) => (
-                  <SelectItem 
-                    key={country.code} 
-                    value={country.name} 
-                    className="text-gray-800 font-medium py-3 px-4 my-0.5 rounded-lg hover:bg-pink-100 hover:text-pink-700 focus:bg-pink-100 focus:text-pink-700 data-[state=checked]:bg-pink-500 data-[state=checked]:text-white cursor-pointer transition-all"
-                  >
+                  <SelectItem key={country.code} value={country.name}>
                     {country.name}
                   </SelectItem>
                 ))}
@@ -905,18 +899,12 @@ export default function Registration() {
                 value={formState.province}
                 onValueChange={(value) => updateForm("province", value)}
               >
-                <SelectTrigger 
-                  className="mt-1 h-11 rounded-xl bg-white border-gray-300 text-gray-800 font-medium hover:border-pink-400 focus:ring-2 focus:ring-pink-500 focus:border-pink-500 transition-all duration-200 [&_svg]:text-gray-600 [&_svg]:opacity-100"
-                >
-                  <SelectValue placeholder="Select province" className="text-gray-800" />
+                <SelectTrigger className="mt-1 h-11">
+                  <SelectValue placeholder="Select province" />
                 </SelectTrigger>
-                <SelectContent className="max-h-60 rounded-xl bg-white border-2 border-gray-300 shadow-2xl p-1">
+                <SelectContent>
                   {CANADIAN_PROVINCES.map((prov) => (
-                    <SelectItem 
-                      key={prov.code} 
-                      value={prov.code} 
-                      className="text-gray-800 font-medium py-3 px-4 my-0.5 rounded-lg hover:bg-pink-100 hover:text-pink-700 focus:bg-pink-100 focus:text-pink-700 data-[state=checked]:bg-pink-500 data-[state=checked]:text-white cursor-pointer transition-all"
-                    >
+                    <SelectItem key={prov.code} value={prov.code}>
                       {prov.name}
                     </SelectItem>
                   ))}
@@ -1088,19 +1076,12 @@ export default function Registration() {
             value={formState.birthYear}
             onValueChange={(value) => updateForm("birthYear", value)}
           >
-            <SelectTrigger 
-              className="w-full h-14 text-lg rounded-xl bg-white border-gray-300 text-gray-800 font-medium hover:border-pink-400 focus:ring-2 focus:ring-pink-500 focus:border-pink-500 transition-all duration-200 [&_svg]:text-gray-600 [&_svg]:opacity-100"
-              style={formState.birthYear ? { borderColor: stepColor, backgroundColor: `${stepColor}10` } : {}}
-            >
-              <SelectValue placeholder="Select your birth year..." className="text-gray-800" />
+            <SelectTrigger className="w-full h-12 text-base">
+              <SelectValue placeholder="Select your birth year..." />
             </SelectTrigger>
-            <SelectContent className="max-h-64 rounded-xl bg-white border-2 border-gray-300 shadow-2xl p-1">
+            <SelectContent className="max-h-64">
               {birthYears.map((year) => (
-                <SelectItem 
-                  key={year} 
-                  value={year} 
-                  className="text-gray-800 font-medium text-base py-3 px-4 my-0.5 rounded-lg hover:bg-pink-100 hover:text-pink-700 focus:bg-pink-100 focus:text-pink-700 data-[state=checked]:bg-pink-500 data-[state=checked]:text-white cursor-pointer transition-all"
-                >
+                <SelectItem key={year} value={year}>
                   {year}
                 </SelectItem>
               ))}

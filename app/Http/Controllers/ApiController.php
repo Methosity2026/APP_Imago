@@ -367,7 +367,7 @@ class ApiController extends Controller
             'InFavorite' => 'required|integer|in:0,1',
         ]);
 
-        $raw = CurlHelper::put("Favorite", [
+        $raw = CurlHelper::put("UpdateFavorite", [
             "MBR_ID" => (int)$mbrId,
             "MBR_TOKEN" => $token,
             "Match_ID" => (int)$request->Match_ID,

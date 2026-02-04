@@ -42,22 +42,6 @@ export default function ListMatches() {
             ?.split("=")[1]
     }
 
-    // Get favorites from cookie (local storage for demo)
-    const getFavoritesFromCookie = (): number[] => {
-        const cookie = getCookie('favorites')
-        if (!cookie) return []
-        try {
-            return JSON.parse(decodeURIComponent(cookie))
-        } catch {
-            return []
-        }
-    }
-
-    // Save favorites to cookie
-    const saveFavoritesToCookie = (favoriteIds: number[]) => {
-        document.cookie = `favorites=${encodeURIComponent(JSON.stringify(favoriteIds))};path=/;max-age=31536000`
-    }
-
     async function getMatches(onlyFavorites = false) {
         setMatches([])
         setLoading(true)
@@ -71,28 +55,16 @@ export default function ListMatches() {
                 return
             }
 
-            // Always fetch ALL matches, we filter locally for favorites
+            // Fetch matches from Imago API
+            // OnlyFavorite: 1 = only favorites, 0 = all matches
             const response: any = await apiCall('post', '/matches', {
                 MBR_ID: mbrId,
                 MBR_TOKEN: token,
-                OnlyFavorite: 0, // Always 0 - we filter locally using cookies
+                OnlyFavorite: onlyFavorites ? 1 : 0,
             })
             const raw = response?.data
             const list: MatchItem[] = Array.isArray(raw) ? raw : (raw?.data ?? [])
-
-            // Merge with local cookie favorites
-            const localFavorites = getFavoritesFromCookie()
-            const mergedList = (Array.isArray(list) ? list : []).map(m => ({
-                ...m,
-                isFavorite: localFavorites.includes(m.id)
-            }))
-
-            // Filter locally if viewing favorites only
-            if (onlyFavorites) {
-                setMatches(mergedList.filter(m => m.isFavorite))
-            } else {
-                setMatches(mergedList)
-            }
+            setMatches(Array.isArray(list) ? list : [])
         } catch (err) {
             console.error('Failed to fetch matches', err)
             setMatches([])
@@ -111,26 +83,23 @@ export default function ListMatches() {
 
         const newFavoriteState = !match.isFavorite
 
-        // Save to cookie (local storage for demo)
-        const currentFavorites = getFavoritesFromCookie()
-        const updatedFavorites = newFavoriteState
-            ? [...currentFavorites, matchId]
-            : currentFavorites.filter(id => id !== matchId)
-        saveFavoritesToCookie(updatedFavorites)
-
-        // Update UI
+        // Optimistic UI update
         setMatches((prev) =>
             prev.map((m) => (m.id === matchId ? { ...m, isFavorite: newFavoriteState } : m))
         )
 
-        // Try Imago API (will fail silently - that's OK for demo)
+        // Call Imago API to persist favorite
         try {
             await apiCall('put', '/favorite', {
                 Match_ID: matchId,
                 InFavorite: newFavoriteState ? 1 : 0
             })
         } catch (err) {
-            console.log('Imago API not available, using local cookie storage')
+            // Revert UI on error
+            console.error('Failed to update favorite', err)
+            setMatches((prev) =>
+                prev.map((m) => (m.id === matchId ? { ...m, isFavorite: !newFavoriteState } : m))
+            )
         }
     }
 

@@ -58,9 +58,15 @@ class MatchController extends Controller
 
         $data = $response->json();
 
+        // Handle NULL or non-array responses
+        if (!is_array($data)) {
+            Log::warning('Imago MemberMatches returned non-array', ['data' => $data]);
+            return response()->json([]);
+        }
+
         // Debug: log upstream keys to identify the correct member-id field for chat requests.
         // Safe: do NOT log tokens; only log keys and a few numeric candidates.
-        if (config('app.debug') && is_array($data) && isset($data[0]) && is_array($data[0])) {
+        if (config('app.debug') && isset($data[0]) && is_array($data[0])) {
             $first = $data[0];
             $candidates = [];
             foreach (['MBR_ID', 'Match_ID', 'Guess', 'Guest', 'Member_ID', 'MemberId', 'Profile_ID'] as $k) {

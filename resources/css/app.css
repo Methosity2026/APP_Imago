@@ -279,3 +279,23 @@
     -ms-overflow-style: none;  /* IE and Edge */
     scrollbar-width: none;  /* Firefox */
 }
+
+/* Custom scrollbar for dropdowns */
+.select-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #d1d5db #f3f4f6;
+}
+.select-scrollbar::-webkit-scrollbar {
+    width: 8px;
+}
+.select-scrollbar::-webkit-scrollbar-track {
+    background: #f3f4f6;
+    border-radius: 4px;
+}
+.select-scrollbar::-webkit-scrollbar-thumb {
+    background: #d1d5db;
+    border-radius: 4px;
+}
+.select-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #9ca3af;
+}
