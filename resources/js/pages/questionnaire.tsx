@@ -6,7 +6,15 @@ import MainLayout from '@/layouts/main-layout';
 import { Link } from '@inertiajs/react';
 import { ArrowLeft, Brain, CheckCircle2, Eye, Flame, Heart, Lightbulb, Smile, Star, User } from 'lucide-react';
 
-const STORAGE_KEY = 'questionnaire-progress-v3';
+const STORAGE_KEY_PREFIX = 'questionnaire-progress-v3';
+
+/** Get user-specific storage key using the `aid` cookie (MBR_ID) */
+function getStorageKey(): string {
+    if (typeof document === 'undefined') return STORAGE_KEY_PREFIX;
+    const match = document.cookie.match(/(?:^|;\s*)aid=(\d+)/);
+    const userId = match ? match[1] : 'unknown';
+    return `${STORAGE_KEY_PREFIX}-${userId}`;
+}
 
 interface SavedProgress {
     answers: Record<string, Record<number, string>>;
@@ -100,8 +108,9 @@ export default function Questionnaire() {
     // Load questions count per category and saved progress
     useEffect(() => {
         // Load saved data from localStorage FIRST (instant)
+        const storageKey = getStorageKey();
         try {
-            const saved = localStorage.getItem(STORAGE_KEY);
+            const saved = localStorage.getItem(storageKey);
             if (saved) {
                 const data: SavedProgress = JSON.parse(saved);
                 setSavedAnswers(data.answers || {});
@@ -130,11 +139,11 @@ export default function Questionnaire() {
 
                     // Cache question counts to localStorage for next visit
                     try {
-                        const saved = localStorage.getItem(STORAGE_KEY);
+                        const saved = localStorage.getItem(storageKey);
                         const existing: SavedProgress = saved ? JSON.parse(saved) : { answers: {}, lastUpdated: '' };
                         existing.questionCounts = counts;
                         existing.lastUpdated = new Date().toISOString();
-                        localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
+                        localStorage.setItem(storageKey, JSON.stringify(existing));
                     } catch (e) {
                         console.error('Failed to cache question counts:', e);
                     }
@@ -205,7 +214,7 @@ export default function Questionnaire() {
                             <div className="mb-2 flex items-center justify-between">
                                 <span className="text-sm text-gray-300">Overall Progress</span>
                                 <span className="text-sm font-medium text-white">
-                                    {overallProgress.answered}/{overallProgress.total}
+                                    {Math.round(overallProgress.percentage)}%
                                 </span>
                             </div>
                             <Progress value={overallProgress.percentage} className="h-2 bg-white/10" indicatorClassName="bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500" />

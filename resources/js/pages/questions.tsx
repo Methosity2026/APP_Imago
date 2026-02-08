@@ -8,10 +8,27 @@ import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import MainLayout from '@/layouts/main-layout';
 import { Link, router } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, Brain, Check, Eye, Flame, Heart, Lightbulb, Smile, Star, User } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Brain, Check, Eye, Flame, Heart, Lightbulb, Loader2, Smile, Star, User } from 'lucide-react';
 
-const STORAGE_KEY = 'questionnaire-progress-v3';
-const API_ANSWERS_LOADED_KEY = 'questionnaire-api-loaded';
+const STORAGE_KEY_PREFIX = 'questionnaire-progress-v3';
+const API_LOADED_KEY_PREFIX = 'questionnaire-api-loaded';
+
+/** Get the current user's MBR_ID from the `aid` cookie */
+function getUserId(): string {
+    if (typeof document === 'undefined') return 'unknown';
+    const match = document.cookie.match(/(?:^|;\s*)aid=(\d+)/);
+    return match ? match[1] : 'unknown';
+}
+
+/** Get user-specific localStorage key */
+function getStorageKey(): string {
+    return `${STORAGE_KEY_PREFIX}-${getUserId()}`;
+}
+
+/** Get user-specific sessionStorage key (so switching users reloads from API) */
+function getApiLoadedKey(): string {
+    return `${API_LOADED_KEY_PREFIX}-${getUserId()}`;
+}
 
 const categories = [
     { id: 'needs', name: 'Needs', icon: Heart, gradient: 'from-red-400 to-pink-400' },
@@ -84,6 +101,7 @@ export default function Questions({ category }: QuestionsProps) {
     const [error, setError] = useState<string | null>(null);
     const [saveMessage, setSaveMessage] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null);
 
     // Get current category index and next category
     const currentIndex = categories.findIndex((c) => c.id === category);
@@ -94,7 +112,7 @@ export default function Questions({ category }: QuestionsProps) {
     const loadSavedAnswers = useCallback(() => {
         if (typeof window === 'undefined') return {};
         try {
-            const saved = localStorage.getItem(STORAGE_KEY);
+            const saved = localStorage.getItem(getStorageKey());
             if (saved) {
                 const data: SavedProgress = JSON.parse(saved);
                 return data.answers[category] || {};
@@ -110,12 +128,12 @@ export default function Questions({ category }: QuestionsProps) {
         (categoryAnswers: Record<number, string>) => {
             if (typeof window === 'undefined') return;
             try {
-                const saved = localStorage.getItem(STORAGE_KEY);
+                const saved = localStorage.getItem(getStorageKey());
                 const data: SavedProgress = saved ? JSON.parse(saved) : { answers: {}, lastUpdated: '' };
 
                 data.answers[category] = categoryAnswers;
                 data.lastUpdated = new Date().toISOString();
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                localStorage.setItem(getStorageKey(), JSON.stringify(data));
             } catch (e) {
                 console.error('Failed to save answers:', e);
             }
@@ -127,7 +145,7 @@ export default function Questions({ category }: QuestionsProps) {
     const loadFromApi = useCallback(async () => {
         // Only load once per session
         if (typeof window === 'undefined') return;
-        if (sessionStorage.getItem(API_ANSWERS_LOADED_KEY)) return;
+        if (sessionStorage.getItem(getApiLoadedKey())) return;
 
         try {
             const res = await fetch('/api/questionnaire', { method: 'POST' });
@@ -137,16 +155,21 @@ export default function Questions({ category }: QuestionsProps) {
             if (!data.QA || !Array.isArray(data.QA)) return;
 
             // Mark as loaded so we don't reload on every category change
-            sessionStorage.setItem(API_ANSWERS_LOADED_KEY, 'true');
+            sessionStorage.setItem(getApiLoadedKey(), 'true');
 
-            // Convert QA array (indexed by question ID) to our category-based structure
             // We need the questions data to know which category each question belongs to
             const questionsRes = await fetch('/api/questions');
             if (!questionsRes.ok) return;
 
             const questionsData: ApiResponse = await questionsRes.json();
-            const saved = localStorage.getItem(STORAGE_KEY);
+            const storageKey = getStorageKey();
+            const saved = localStorage.getItem(storageKey);
             const localData: SavedProgress = saved ? JSON.parse(saved) : { answers: {}, lastUpdated: '' };
+
+            // Detect QA format:
+            // Format A (completed users like Oliver): flat integers [2, 1, 3, ...]
+            // Format B (documented/partial users): objects [{grouping_id, answer}, ...]
+            const isObjectFormat = data.QA.length > 0 && typeof data.QA[0] === 'object';
 
             // Map API answers to category structure
             for (const group of questionsData.Grouping || []) {
@@ -156,10 +179,26 @@ export default function Questions({ category }: QuestionsProps) {
                 }
 
                 for (const q of group.Question || []) {
-                    const apiAnswer = data.QA[q.id - 1]; // QA array is 0-indexed, question IDs are 1-indexed
-                    if (apiAnswer && apiAnswer > 0) {
+                    // Extract numeric answer value based on format
+                    let numericAnswer: number | null = null;
+
+                    if (isObjectFormat) {
+                        // Format B: {grouping_id, answer} — 0-indexed like flat array
+                        const qaItem = data.QA[q.id - 1] as { grouping_id: number; answer: number | null };
+                        if (qaItem && qaItem.answer !== null && qaItem.answer > 0) {
+                            numericAnswer = qaItem.answer;
+                        }
+                    } else {
+                        // Format A: flat integer array — 0-indexed
+                        const val = data.QA[q.id - 1] as number;
+                        if (val && val > 0) {
+                            numericAnswer = val;
+                        }
+                    }
+
+                    if (numericAnswer !== null) {
                         // Convert numeric answer (1,2,3) to the actual answer text
-                        const answerKey = `Answer_${apiAnswer}` as keyof typeof q;
+                        const answerKey = `Answer_${numericAnswer}` as keyof typeof q;
                         const answerText = q[answerKey];
                         if (answerText && !localData.answers[categoryId][q.id]) {
                             // Only set if not already in localStorage (localStorage takes priority)
@@ -170,7 +209,7 @@ export default function Questions({ category }: QuestionsProps) {
             }
 
             localData.lastUpdated = new Date().toISOString();
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(localData));
+            localStorage.setItem(storageKey, JSON.stringify(localData));
 
             // Reload current category answers
             if (localData.answers[category]) {
@@ -185,7 +224,7 @@ export default function Questions({ category }: QuestionsProps) {
     const submitToApi = useCallback(async (): Promise<{ success: boolean; newStatus?: number }> => {
         try {
             // Collect ALL answers from ALL categories in localStorage
-            const saved = localStorage.getItem(STORAGE_KEY);
+            const saved = localStorage.getItem(getStorageKey());
             if (!saved) return { success: false };
 
             const data: SavedProgress = JSON.parse(saved);
@@ -307,14 +346,70 @@ export default function Questions({ category }: QuestionsProps) {
         setTimeout(() => setSaveMessage(null), 2000);
     };
 
-    const handleNextCategory = () => {
+    const handleNextCategory = async () => {
         // Save current answers before navigating
         saveToLocalStorage(answers);
+
         if (nextCategory) {
             router.visit(`/questionnaire/${nextCategory.id}`);
-        } else {
-            // Last category - go back to categories with completion
-            router.visit('/questionnaire');
+            return;
+        }
+
+        // Last category — validate all 99 answers before submitting
+        setSubmitError(null);
+
+        // Count total answers across all categories from localStorage
+        try {
+            const saved = localStorage.getItem(getStorageKey());
+            const data: SavedProgress = saved ? JSON.parse(saved) : { answers: {} };
+            let totalAnswered = 0;
+            const incomplete: string[] = [];
+
+            for (const cat of categories) {
+                const catAnswers = Object.keys(data.answers[cat.id] || {}).length;
+                const catTotal = questionsByCategory[cat.id]?.length || 0;
+                totalAnswered += catAnswers;
+                if (catTotal > 0 && catAnswers < catTotal) {
+                    incomplete.push(`${cat.name} (${catAnswers}/${catTotal})`);
+                }
+            }
+
+            if (totalAnswered < 99) {
+                setSubmitError(
+                    `You have ${totalAnswered}/99 answers. Please complete: ${incomplete.join(', ')}`
+                );
+                return;
+            }
+        } catch {
+            // If validation fails, proceed to submit anyway
+        }
+
+        // All 99 answered — submit to Imago API
+        setSubmitting(true);
+
+        try {
+            const result = await submitToApi();
+
+            if (result.success && result.newStatus === 2) {
+                // Questionnaire complete! Status is now 2 (full access)
+                setSaveMessage('Questionnaire complete! Redirecting to matches...');
+                setTimeout(() => {
+                    router.visit('/matches');
+                }, 1500);
+            } else if (result.success) {
+                // Saved but not all 99 answered — status stays 1
+                setSaveMessage('Progress saved! Complete all 99 questions to unlock matches.');
+                setTimeout(() => {
+                    setSaveMessage(null);
+                    router.visit('/questionnaire');
+                }, 3000);
+            } else {
+                setSubmitError('Failed to submit questionnaire. Your answers are saved locally. Please try again.');
+            }
+        } catch {
+            setSubmitError('Failed to submit questionnaire. Your answers are saved locally. Please try again.');
+        } finally {
+            setSubmitting(false);
         }
     };
 
@@ -470,12 +565,20 @@ export default function Questions({ category }: QuestionsProps) {
                             </div>
                         )}
 
+                        {/* Submit error toast */}
+                        {submitError && (
+                            <div className="flex items-center justify-center gap-2 rounded-lg border border-red-500/40 bg-red-500/20 px-4 py-2 text-sm text-red-400">
+                                {submitError}
+                            </div>
+                        )}
+
                         {/* Save + Next Category */}
                         <div className="flex flex-col gap-3 sm:flex-row">
                             <Button
                                 onClick={handleSave}
+                                disabled={submitting}
                                 size="lg"
-                                className="h-11 w-full rounded-lg border border-white/20 bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20 sm:flex-1"
+                                className="h-11 w-full rounded-lg border border-white/20 bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20 disabled:opacity-50 sm:flex-1"
                             >
                                 <Check className="mr-2 h-4 w-4" />
                                 Save Answers ({Object.keys(answers).length}/{currentQuestions.length})
@@ -483,10 +586,16 @@ export default function Questions({ category }: QuestionsProps) {
 
                             <Button
                                 onClick={handleNextCategory}
+                                disabled={submitting}
                                 size="lg"
-                                className="h-11 w-full rounded-lg bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 text-white shadow-md transition-all hover:brightness-110 sm:flex-1"
+                                className="h-11 w-full rounded-lg bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 text-white shadow-md transition-all hover:brightness-110 disabled:opacity-50 sm:flex-1"
                             >
-                                {isLastCategory ? (
+                                {submitting ? (
+                                    <>
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                        Submitting...
+                                    </>
+                                ) : isLastCategory ? (
                                     <>
                                         Complete Questionnaire
                                         <Check className="ml-2 h-4 w-4" />
