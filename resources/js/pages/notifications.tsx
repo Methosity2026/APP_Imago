@@ -16,17 +16,18 @@ interface ProfileStats {
 /**
  * Mobile-compatible notification sound using Web Audio API.
  *
- * Mobile browsers (iOS Safari, Chrome Android) block audio unless it is
- * initiated after a user gesture (tap / click). We solve this by:
- *   1. Creating a shared AudioContext once.
- *   2. Listening for the first user interaction to call `ctx.resume()`.
- *   3. If `playNotificationSound()` is called before the user has interacted,
- *      we queue the sound and play it as soon as the context is unlocked.
+ * Mobile browsers (iOS Safari, Chrome Android) — and even desktop Chrome
+ * after a fresh page load — block AudioContext until a user gesture.
+ *
+ * Strategy:
+ *   1. Try to play immediately (works when context is already 'running').
+ *   2. If the context is 'suspended', queue the sound and register
+ *      persistent gesture listeners that resume + play on the very
+ *      next tap, click, or key press.
  */
 let _audioCtx: AudioContext | null = null;
-let _pendingPlay = false;
 
-function getAudioCtx(): AudioContext | null {
+function getOrCreateCtx(): AudioContext | null {
     if (typeof window === 'undefined') return null;
     if (!_audioCtx) {
         try {
@@ -34,36 +35,14 @@ function getAudioCtx(): AudioContext | null {
         } catch {
             return null;
         }
-
-        // Unlock audio on the very first user gesture (works on iOS + Android)
-        const unlock = () => {
-            if (_audioCtx && _audioCtx.state === 'suspended') {
-                _audioCtx.resume().then(() => {
-                    // If a sound was requested before unlock, play it now
-                    if (_pendingPlay) {
-                        _pendingPlay = false;
-                        playChime(_audioCtx!);
-                    }
-                });
-            }
-            document.removeEventListener('touchstart', unlock);
-            document.removeEventListener('touchend', unlock);
-            document.removeEventListener('click', unlock);
-        };
-
-        document.addEventListener('touchstart', unlock, { once: true });
-        document.addEventListener('touchend', unlock, { once: true });
-        document.addEventListener('click', unlock, { once: true });
     }
     return _audioCtx;
 }
 
-/** Play the two-tone chime on a given AudioContext */
+/** Two-tone chime: C5 → E5 */
 function playChime(ctx: AudioContext) {
     const now = ctx.currentTime;
-    // Two-tone chime: C5 then E5
-    const notes = [523.25, 659.25];
-    notes.forEach((freq, i) => {
+    [523.25, 659.25].forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.connect(gain);
@@ -78,19 +57,75 @@ function playChime(ctx: AudioContext) {
     });
 }
 
-/** Play a pleasant chime sound — works on desktop AND mobile */
+/* ---- Deferred-play machinery (for suspended AudioContext) ---- */
+let _wantPlay = false;   // true = we want to play but context is locked
+let _listenersUp = false; // true = gesture listeners are currently registered
+
+function _onGesture() {
+    if (!_wantPlay) return;          // nothing queued — ignore
+    const ctx = _audioCtx;
+    if (!ctx) return;
+
+    const fire = () => {
+        if (_wantPlay) {
+            _wantPlay = false;
+            playChime(ctx);
+            _teardownListeners();
+        }
+    };
+
+    if (ctx.state === 'suspended') {
+        ctx.resume().then(fire).catch(() => {});
+    } else {
+        fire();
+    }
+}
+
+function _setupListeners() {
+    if (_listenersUp) return;
+    _listenersUp = true;
+    document.addEventListener('touchstart', _onGesture, true);
+    document.addEventListener('touchend', _onGesture, true);
+    document.addEventListener('click', _onGesture, true);
+    document.addEventListener('keydown', _onGesture, true);
+}
+
+function _teardownListeners() {
+    if (!_listenersUp) return;
+    document.removeEventListener('touchstart', _onGesture, true);
+    document.removeEventListener('touchend', _onGesture, true);
+    document.removeEventListener('click', _onGesture, true);
+    document.removeEventListener('keydown', _onGesture, true);
+    _listenersUp = false;
+}
+
+/** Play a pleasant chime — works on desktop AND mobile */
 function playNotificationSound() {
     try {
-        const ctx = getAudioCtx();
+        const ctx = getOrCreateCtx();
         if (!ctx) return;
 
-        if (ctx.state === 'suspended') {
-            // Mobile: audio is locked. Queue the sound for when the user taps.
-            _pendingPlay = true;
+        // Context is running → play right now (desktop happy-path)
+        if (ctx.state === 'running') {
+            playChime(ctx);
             return;
         }
 
-        playChime(ctx);
+        // Context is suspended → queue for the next user gesture
+        _wantPlay = true;
+        _setupListeners();
+
+        // Also try to resume now — on some browsers it resolves immediately
+        // if the page already has gesture-based "user activation" credit.
+        ctx.resume()
+            .then(() => {
+                if (_wantPlay && ctx.state === 'running') {
+                    _wantPlay = false;
+                    playChime(ctx);
+                    _teardownListeners();
+                }
+            })
+            .catch(() => {});
     } catch {
         // Audio not supported — ignore silently
     }
@@ -113,7 +148,7 @@ export default function Notifications() {
                     const transformed = transformImagoNotifications(data.Notification);
                     setNotifications(transformed);
 
-                    // Play sound if there are unread notifications
+                    // Play sound once if there are unread notifications
                     const hasUnread = transformed.some((n) => !n.read);
                     if (hasUnread && !soundPlayed.current) {
                         soundPlayed.current = true;
@@ -141,6 +176,11 @@ export default function Notifications() {
         }
 
         fetchNotifications();
+
+        return () => {
+            // Clean up gesture listeners on unmount
+            _teardownListeners();
+        };
     }, []);
 
     return (
