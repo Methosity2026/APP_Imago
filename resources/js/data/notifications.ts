@@ -11,6 +11,36 @@ export interface Notification {
   actionUrl?: string
 }
 
+// Imago API types for MemberNotifications response
+
+export interface ImagoNotificationDetails {
+  TXT?: { NotificationText?: string }
+  BTN?: {
+    Active: boolean
+    BGColor: string
+    TxtColor: string
+    Caption: string
+    Link: string
+  }
+}
+
+export interface ImagoNotification {
+  ID_Notification: number
+  NoticeDate: string
+  Status: number // 0=Unread, 1=Read, 2=ToDelete
+  Notice_Code: number // 80=new matches
+  Read_Date: string
+  Raw_Text: string
+  Details: string | ImagoNotificationDetails // JSON string from API, parsed object after transform
+}
+
+export interface ImagoNotificationsResponse {
+  ProfileViews: { Label: string; NbR: number }
+  SevenDayViews: { Label: string; NbR: number }
+  CardCount: number
+  Notification: ImagoNotification[]
+}
+
 export const notificationsData: Notification[] = [
   {
     id: "1",

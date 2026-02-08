@@ -41,7 +41,7 @@ Route::prefix("/api")->group(function () {
     Route::post('/matches', [MatchController::class, 'index']);
     // Toggle favorite status for a match
     Route::put('/favorite', [ApiController::class, "toggleFavorite"]);
-    Route::get('/notifications', [ApiController::class, "getNotifications"]);
+    Route::post('/notifications', [ApiController::class, "getNotifications"]);
     // Get member's photo album
     Route::get('/media', [ApiController::class, "getMemberMedia"]);
     // Reference data endpoints used by registration/questions flows

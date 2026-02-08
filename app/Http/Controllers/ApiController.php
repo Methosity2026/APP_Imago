@@ -395,17 +395,30 @@ class ApiController extends Controller
         ]);
     }
 
-    public function getNotifications(){
+    /**
+     * MemberNotifications - List active notifications for user
+     * Imago: POST https://imago.pcscloud.net/MemberNotifications
+     * Returns: ProfileViews, SevenDayViews, CardCount, Notification[] (with Raw_Text + Details JSON)
+     */
+    public function getNotifications(Request $request)
+    {
+        $token = $request->cookie('mtoken') ?? $_COOKIE['atoken'] ?? null;
+        $mbrId = $request->cookie('mid') ?? $_COOKIE['aid'] ?? null;
 
-        $token = $_COOKIE['atoken'];
-        $mbrId = $_COOKIE['aid'];
+        if (!$token || !$mbrId) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
 
-        return CurlHelper::get("MemberNotifications", [
-            "MBR_ID" => $mbrId,
+        $raw = CurlHelper::post("MemberNotifications", [
+            "MBR_ID" => (int)$mbrId,
             "MBR_TOKEN" => $token,
-            "UNC" => 5
+            "UNC" => 2,
         ]);
 
+        $decoded = json_decode($raw, true);
+        Log::info('MemberNotifications response:', $decoded ?? ['raw' => $raw]);
+
+        return response()->json($decoded ?? ['raw' => $raw]);
     }
 
     /**
