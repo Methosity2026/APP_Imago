@@ -11,9 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('chat_messages', function (Blueprint $table) {
-            $table->index(['room', 'created_at']);
-        });
+        // Only add the index if the 'room' column already exists.
+        // The 'room' column is added in a later migration (2025_11_19),
+        // so on a fresh database this index will be created there instead.
+        if (Schema::hasColumn('chat_messages', 'room')) {
+            Schema::table('chat_messages', function (Blueprint $table) {
+                $table->index(['room', 'created_at']);
+            });
+        }
     }
 
     /**
