@@ -28,7 +28,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
                 <div>{children}</div>
             </div>
             {openSidebar && (
-                <div className="sidebar dark:bg-gray-900 fixed top-0 z-50 h-screen w-96 border border-1 border-r bg-white p-12">
+                <div className="sidebar dark:bg-gray-900 fixed top-0 z-50 h-screen w-full sm:w-96 border border-1 border-r bg-white p-6 sm:p-12">
                     <div>
                         <XMarkIcon
                             onClick={() => {

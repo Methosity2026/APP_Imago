@@ -16,28 +16,19 @@ interface ProfileStats {
 /**
  * Mobile-compatible notification sound using Web Audio API.
  *
- * Mobile browsers (iOS Safari, Chrome Android) — and even desktop Chrome
- * after a fresh page load — block AudioContext until a user gesture.
+ * iOS Safari is the strictest browser: an AudioContext created outside
+ * a user-gesture handler may stay 'suspended' forever — even if you
+ * call resume() later inside a gesture.  The only reliable fix is to
+ * create a **new** AudioContext inside the gesture callback itself.
  *
  * Strategy:
  *   1. Try to play immediately (works when context is already 'running').
  *   2. If the context is 'suspended', queue the sound and register
- *      persistent gesture listeners that resume + play on the very
- *      next tap, click, or key press.
+ *      persistent gesture listeners (touch / click / keydown).
+ *   3. On the next gesture, create a FRESH AudioContext (guaranteed to
+ *      start 'running' on iOS) and play the chime on it.
  */
 let _audioCtx: AudioContext | null = null;
-
-function getOrCreateCtx(): AudioContext | null {
-    if (typeof window === 'undefined') return null;
-    if (!_audioCtx) {
-        try {
-            _audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-        } catch {
-            return null;
-        }
-    }
-    return _audioCtx;
-}
 
 /** Two-tone chime: C5 → E5 */
 function playChime(ctx: AudioContext) {
@@ -58,26 +49,40 @@ function playChime(ctx: AudioContext) {
 }
 
 /* ---- Deferred-play machinery (for suspended AudioContext) ---- */
-let _wantPlay = false;   // true = we want to play but context is locked
-let _listenersUp = false; // true = gesture listeners are currently registered
+let _wantPlay = false;
+let _listenersUp = false;
 
 function _onGesture() {
-    if (!_wantPlay) return;          // nothing queued — ignore
-    const ctx = _audioCtx;
-    if (!ctx) return;
+    if (!_wantPlay) return;
 
-    const fire = () => {
-        if (_wantPlay) {
-            _wantPlay = false;
-            playChime(ctx);
-            _teardownListeners();
+    _wantPlay = false;
+    _teardownListeners();
+
+    try {
+        // Create a FRESH AudioContext inside this gesture handler.
+        // iOS Safari guarantees a context created here starts 'running'.
+        const AudioCtor = window.AudioContext || (window as any).webkitAudioContext;
+        const ctx = new AudioCtor();
+
+        // Close the old context to free resources
+        if (_audioCtx && _audioCtx !== ctx) {
+            _audioCtx.close().catch(() => {});
         }
-    };
+        _audioCtx = ctx;
 
-    if (ctx.state === 'suspended') {
-        ctx.resume().then(fire).catch(() => {});
-    } else {
-        fire();
+        if (ctx.state === 'running') {
+            playChime(ctx);
+        } else {
+            // Shouldn't happen inside a gesture, but just in case
+            ctx.resume().then(() => playChime(ctx)).catch(() => {});
+        }
+    } catch {
+        // Last resort: try the existing context
+        if (_audioCtx) {
+            _audioCtx.resume()
+                .then(() => { if (_audioCtx) playChime(_audioCtx); })
+                .catch(() => {});
+        }
     }
 }
 
@@ -99,15 +104,23 @@ function _teardownListeners() {
     _listenersUp = false;
 }
 
-/** Play a pleasant chime — works on desktop AND mobile */
+/** Play a pleasant chime — works on desktop AND mobile (incl. iOS Safari) */
 function playNotificationSound() {
     try {
-        const ctx = getOrCreateCtx();
-        if (!ctx) return;
+        if (typeof window === 'undefined') return;
+
+        // Try to create / reuse context and play immediately
+        if (!_audioCtx) {
+            try {
+                _audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+            } catch {
+                return;
+            }
+        }
 
         // Context is running → play right now (desktop happy-path)
-        if (ctx.state === 'running') {
-            playChime(ctx);
+        if (_audioCtx.state === 'running') {
+            playChime(_audioCtx);
             return;
         }
 
@@ -115,13 +128,13 @@ function playNotificationSound() {
         _wantPlay = true;
         _setupListeners();
 
-        // Also try to resume now — on some browsers it resolves immediately
-        // if the page already has gesture-based "user activation" credit.
-        ctx.resume()
+        // Optimistic resume — works on Chrome desktop when there's
+        // leftover "user activation" from navigation
+        _audioCtx.resume()
             .then(() => {
-                if (_wantPlay && ctx.state === 'running') {
+                if (_wantPlay && _audioCtx && _audioCtx.state === 'running') {
                     _wantPlay = false;
-                    playChime(ctx);
+                    playChime(_audioCtx);
                     _teardownListeners();
                 }
             })
@@ -185,7 +198,7 @@ export default function Notifications() {
 
     return (
         <MainLayout>
-            <div className="min-h-screen bg-background p-4 md:p-6">
+            <div className="min-h-dvh bg-background p-4 md:p-6">
                 <div className="mx-auto max-w-lg">
                     {loading ? (
                         <div className="flex items-center justify-center py-20">

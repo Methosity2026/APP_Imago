@@ -157,7 +157,7 @@
         @apply bg-background text-foreground;
     }
 
-    /* Neutralize browser autofill styling (keep inputs white, text dark) */
+    /* Neutralize browser autofill styling */
     input:-webkit-autofill,
     input:-webkit-autofill:hover,
     input:-webkit-autofill:focus,
@@ -167,6 +167,17 @@
         box-shadow: 0 0 0 1000px #ffffff inset !important;
         -webkit-text-fill-color: #111827 !important; /* gray-900 */
         transition: background-color 5000s ease-in-out 0s;
+    }
+
+    /* Dark mode autofill */
+    .dark input:-webkit-autofill,
+    .dark input:-webkit-autofill:hover,
+    .dark input:-webkit-autofill:focus,
+    .dark textarea:-webkit-autofill,
+    .dark select:-webkit-autofill {
+        -webkit-box-shadow: 0 0 0px 1000px #1f2937 inset !important; /* gray-800 */
+        box-shadow: 0 0 0 1000px #1f2937 inset !important;
+        -webkit-text-fill-color: #f9fafb !important; /* gray-50 */
     }
 }
 
