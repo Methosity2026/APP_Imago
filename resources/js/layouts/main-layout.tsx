@@ -78,10 +78,10 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                 <Cog6ToothIcon className="h-5 w-5"></Cog6ToothIcon>
                                 Account
                             </Link>
-                            <Link href="/logout" className="flex w-full items-center gap-4 rounded px-5 py-3 hover:bg-gray-50 dark:hover:bg-gray-800">
+                            <a href="/logout" className="flex w-full items-center gap-4 rounded px-5 py-3 hover:bg-gray-50 dark:hover:bg-gray-800">
                                 <ArrowRightStartOnRectangleIcon className="h-5 w-5"/>
                                 Log out
-                            </Link>
+                            </a>
                         </div>
                     </div>
                 </div>
