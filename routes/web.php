@@ -62,6 +62,11 @@ Route::prefix("/api")->group(function () {
     Route::put('/chat-suspend', [ApiController::class, "suspendChat"]);
     Route::put('/chat-reactivate', [ApiController::class, "reactivateChat"]);
 
+    // Account & Profile API (Phase 3)
+    Route::post('/validate-twoway', [ApiController::class, "validateTwoWay"]);
+    Route::put('/password', [ApiController::class, "updatePassword"]);
+    Route::put('/member', [ApiController::class, "updateMember"]);
+
     // Account & Preferences API
     Route::post('/account-unlock', [ApiController::class, "accountUnlock"]);
     Route::get('/preferences', [ApiController::class, "getPreferences"]);

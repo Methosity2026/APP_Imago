@@ -689,6 +689,121 @@ class ApiController extends Controller
         return response()->json($decoded ?? ['raw' => $raw]);
     }
 
+    // ========== ACCOUNT & PROFILE API ==========
+
+    /**
+     * Validation_TwoWay - 2FA code request/verify
+     * Imago: POST https://imago.pcscloud.net/Validation_TwoWay
+     *
+     * Use cases: password reset, email change, account verification
+     * - Validation_Code = 0: request new code (sent to user's email)
+     * - Validation_Code > 0: verify code
+     * - MBR_ID takes precedence over User_Mail for logged-in users
+     */
+    public function validateTwoWay(Request $request)
+    {
+        $token = $_COOKIE['atoken'] ?? null;
+        $mbrId = $_COOKIE['aid'] ?? null;
+
+        $payload = [
+            "MBR_ID" => $mbrId ? (int)$mbrId : 0,
+            "MBR_TOKEN" => $token ?? '',
+            "UNC" => 2,
+            "User_Mail" => $request->input('User_Mail', ''),
+            "Validation_Code" => (int)$request->input('Validation_Code', 0),
+        ];
+
+        Log::info('Validation_TwoWay payload:', $payload);
+
+        $raw = CurlHelper::post("Validation_TwoWay", $payload);
+        $decoded = json_decode($raw, true);
+
+        Log::info('Validation_TwoWay response:', $decoded ?? ['raw' => $raw]);
+
+        return response()->json($decoded ?? ['raw' => $raw]);
+    }
+
+    /**
+     * UpdatePassword - Change user password
+     * Imago: PUT https://imago.pcscloud.net/UpdatePassword
+     *
+     * PREREQUISITE: Must complete Validation_TwoWay first!
+     * Password: Max 15 chars, letters + caps + special, no spaces
+     */
+    public function updatePassword(Request $request)
+    {
+        $token = $_COOKIE['atoken'] ?? null;
+        $mbrId = $_COOKIE['aid'] ?? null;
+
+        if (!$token || !$mbrId) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $request->validate([
+            'NewPWD' => 'required|string|min:8|max:15',
+        ]);
+
+        $raw = CurlHelper::put("UpdatePassword", [
+            "MBR_ID" => (int)$mbrId,
+            "MBR_TOKEN" => $token,
+            "NewPWD" => $request->NewPWD,
+        ]);
+
+        $decoded = json_decode($raw, true);
+        Log::info('UpdatePassword response:', $decoded ?? ['raw' => $raw]);
+
+        return response()->json($decoded ?? ['raw' => $raw]);
+    }
+
+    /**
+     * MemberUpdate - Update member profile info and preferences
+     * Imago: PUT https://imago.pcscloud.net/MemberUpdate
+     *
+     * Same structure as AddMember but requires MBR_ID and MBR_TOKEN.
+     * Returns { MBR_ID: int } on success, -1 on failure.
+     */
+    public function updateMember(Request $request)
+    {
+        $token = $_COOKIE['atoken'] ?? null;
+        $mbrId = $_COOKIE['aid'] ?? null;
+
+        if (!$token || !$mbrId) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        // Build payload - start with auth, then merge all provided fields
+        $payload = [
+            "MBR_ID" => (int)$mbrId,
+            "MBR_TOKEN" => $token,
+        ];
+
+        // Allow any profile fields from the request
+        $allowedFields = [
+            'Member_Name', 'Member_FirstName',
+            'Member_Address1', 'Member_Address2',
+            'Member_City', 'Member_State', 'Member_Country', 'Member_PostalCode',
+            'Member_Phone', 'Member_DOB',
+            'Avatar_Link', 'Member_UNC', 'Member_Status',
+            'Member_Alias', 'EmailAddress', 'Member_Intro',
+            'Pref_Details',
+        ];
+
+        foreach ($allowedFields as $field) {
+            if ($request->has($field)) {
+                $payload[$field] = $request->input($field);
+            }
+        }
+
+        Log::info('MemberUpdate payload:', $payload);
+
+        $raw = CurlHelper::put("UpdateMember", $payload);
+        $decoded = json_decode($raw, true);
+
+        Log::info('MemberUpdate response:', $decoded ?? ['raw' => $raw]);
+
+        return response()->json($decoded ?? ['raw' => $raw]);
+    }
+
     // ========== ACCOUNT & PREFERENCES API ==========
 
     /**
@@ -754,7 +869,29 @@ class ApiController extends Controller
 
         Log::info('UpdatePreferences payload:', $payload);
 
-        $raw = CurlHelper::put("UpdatePreferences", $payload);
+        // Read existing preferences from cookie, merge with updates
+        $existing = json_decode($_COOKIE['aprefs'] ?? '{}', true) ?: [];
+        $prefsObject = [
+            "App" => [
+                "DisplayMode" => $payload['DisplayMode'] ?? ($existing['App']['DisplayMode'] ?? 1),
+                "AutoMedia" => $existing['App']['AutoMedia'] ?? 0,
+            ],
+            "Privacy" => [
+                "ShowOnline" => $existing['Privacy']['ShowOnline'] ?? 1,
+            ],
+            "Language" => [
+                "UNC" => $existing['Language']['UNC'] ?? 2,
+            ],
+            "TimeZone" => [
+                "inUTC" => $existing['TimeZone']['inUTC'] ?? 1,
+            ],
+        ];
+
+        $raw = CurlHelper::get("UpdatePreferences", [
+            "MBR_ID" => $payload['MBR_ID'],
+            "MBR_TOKEN" => $payload['MBR_TOKEN'],
+            "Preferences" => json_encode($prefsObject),
+        ]);
         $decoded = json_decode($raw, true);
 
         Log::info('UpdatePreferences response:', $decoded ?? ['raw' => $raw]);
