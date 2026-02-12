@@ -102,8 +102,9 @@ class ApiController extends Controller
             'name' => 'required|string|min:2|max:100',
             'address' => 'nullable|string|max:255',
             'city' => 'nullable|string|max:100',
-            'state' => 'nullable|string|max:100',
-            'zipCode' => 'nullable|string|max:20',
+            'province' => 'nullable|string|max:100',
+            'postalCode' => 'nullable|string|max:20',
+            'country' => 'nullable|string|max:100',
             'mobile' => 'nullable|string',
             'searchRadius' => 'required|integer|min:25|max:500',
             'mySex' => 'required|string|in:male,female,trans,bi',
@@ -158,12 +159,13 @@ class ApiController extends Controller
         // Build languages string (semicolon separated)
         $languagesStr = implode(' ; ', $validated['languages']);
 
-        // Map weight/height to numeric codes (1-5 scale based on options)
-        $weightMap = ['Slim' => 1, 'Average' => 2, 'Athletic' => 3, 'Curvy' => 4, 'Plus Size' => 5];
-        $heightMap = ['Short' => 1, 'Average' => 2, 'Tall' => 3];
-        $smokingMap = ['Non-smoker' => 1, 'Occasional' => 2, 'Regular' => 3];
-        $drinkingMap = ['Non-drinker' => 1, 'Social' => 2, 'Regular' => 3];
-        $workMap = ['Employee' => 1, 'Self-employed' => 2, 'Student' => 3, 'Retired' => 4, 'Other' => 5];
+        // Frontend sends 1-based index (position in API option array) for all preference fields.
+        // This avoids fragile string matching against API labels that vary by language.
+        // e.g. Weight options: 1=Slim, 2=Proportional, 3=Athletic, 4=Slight excess weight
+        // e.g. Height options: 1=Small, 2=Average, 3=Tall
+        // e.g. Smoking options: 1=Daily, 2=Occasional, 3=Non-smoker
+        // e.g. Drinking options: 1=Regularly, 2=Occasions, 3=Never
+        // e.g. Work options: 1=Employee, 2=Entrepreneur, 3=Self-employed, 4=Military, 5=Retired
 
         // Build activities array
         $activitiesArray = [];
@@ -185,9 +187,9 @@ class ApiController extends Controller
             "Member_Address1" => $validated['address'] ?? '',
             "Member_Address2" => '',
             "Member_City" => $validated['city'] ?? '',
-            "Member_State" => $validated['state'] ?? '',
-            "Member_Country" => 'CANADA', // Default, could be made configurable
-            "Member_PostalCode" => $validated['zipCode'] ?? '',
+            "Member_State" => $validated['province'] ?? '',
+            "Member_Country" => strtoupper($validated['country'] ?? 'CANADA'),
+            "Member_PostalCode" => $validated['postalCode'] ?? '',
             "Member_Phone" => preg_replace('/[^0-9]/', '', $validated['mobile'] ?? ''),
             "Member_DOB" => $dob,
             "Avatar_Link" => '', // Could add avatar URL later
@@ -215,33 +217,36 @@ class ApiController extends Controller
                     "Selected" => $languagesStr,
                 ],
                 "Weight" => [
-                    "MyWeight" => $weightMap[$validated['myWeight'] ?? 'Average'] ?? 2,
-                    "SearchWeight" => implode(';', array_map(fn($w) => $weightMap[$w] ?? 2, $validated['searchWeight'] ?? [])),
+                    "MyWeight" => (int)($validated['myWeight'] ?? 2),
+                    "SearchWeight" => implode(';', $validated['searchWeight'] ?? []),
                 ],
                 "Height" => [
-                    "MyHeight" => $heightMap[$validated['myHeight'] ?? 'Average'] ?? 2,
-                    "SearchHeight" => implode(';', array_map(fn($h) => $heightMap[$h] ?? 2, $validated['searchHeight'] ?? [])),
+                    "MyHeight" => (int)($validated['myHeight'] ?? 2),
+                    "SearchHeight" => implode(';', $validated['searchHeight'] ?? []),
                 ],
                 "Family" => [
-                    "I_WantKid" => in_array('I want kids', $validated['familyOptions'] ?? []),
-                    "They_WantKid" => in_array('They want kids', $validated['familyOptions'] ?? []),
-                    "I_HaveKid" => in_array('I have kids', $validated['familyOptions'] ?? []),
-                    "They_HaveKid" => in_array('They have kids', $validated['familyOptions'] ?? []),
+                    // Family options: 1=I want kids, 2=They want kids, 3=I have kids, 4=They have kids
+                    "I_WantKid" => in_array('1', $validated['familyOptions'] ?? []),
+                    "They_WantKid" => in_array('2', $validated['familyOptions'] ?? []),
+                    "I_HaveKid" => in_array('3', $validated['familyOptions'] ?? []),
+                    "They_HaveKid" => in_array('4', $validated['familyOptions'] ?? []),
                 ],
                 "Smoking" => [
-                    "MySmoking" => $smokingMap[$validated['mySmoking'] ?? 'Non-smoker'] ?? 1,
+                    "MySmoking" => (int)($validated['mySmoking'] ?? 3),
                     "DealBreaker" => false,
-                    "SearchSmoking" => implode(';', array_map(fn($s) => $smokingMap[$s] ?? 1, $validated['searchSmoking'] ?? [])),
+                    "SearchSmoking" => implode(';', $validated['searchSmoking'] ?? []),
                 ],
                 "Drinking" => [
-                    "MyDrinking" => $drinkingMap[$validated['myDrinking'] ?? 'Social'] ?? 2,
+                    "MyDrinking" => (int)($validated['myDrinking'] ?? 3),
                     "DealBreaker" => false,
-                    "SearchDrinking" => implode(';', array_map(fn($d) => $drinkingMap[$d] ?? 2, $validated['searchDrinking'] ?? [])),
+                    "SearchDrinking" => implode(';', $validated['searchDrinking'] ?? []),
                 ],
                 "Work" => [
-                    "MyWork" => $workMap[$validated['myWorkType'] ?? 'Employee'] ?? 1,
-                    "WorkShift" => [true, true, false, false], // Default work shifts
-                    "SearchWork" => implode(';', array_map(fn($w) => $workMap[$w] ?? 1, $validated['searchWorkType'] ?? [])),
+                    "MyWork" => (int)($validated['myWorkType'] ?? 1),
+                    // WorkShift: array of 4 booleans [day, evening, night, rotation]
+                    // myWorkShift is a single value "1"-"4" indicating which shift
+                    "WorkShift" => array_map(fn($i) => (string)$i === ($validated['myWorkShift'] ?? '1'), range(1, 4)),
+                    "SearchWork" => implode(';', $validated['searchWorkType'] ?? []),
                     "SearchWorkShift" => [true, true, true, true],
                 ],
                 "Activity" => $activitiesArray,
@@ -267,6 +272,8 @@ class ApiController extends Controller
             setcookie("atoken", $mbrToken, $expiryTime, "/");
             setcookie("aid", $mbrId, $expiryTime, "/");
             setcookie("aalias", $validated['alias'], $expiryTime, "/");
+            // New user must complete questionnaire → status 1
+            setcookie("astatus", "1", $expiryTime, "/");
 
             return response()->json([
                 'success' => true,

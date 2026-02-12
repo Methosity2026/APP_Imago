@@ -320,7 +320,8 @@ export default function Registration() {
         setRegistrationData(reg)
         setSexData(sex)
         setLanguageData(lang)
-        setActivityData(act)
+        // Activities API returns { value: [...], Count: N } — extract the array
+        setActivityData(act?.value || act)
 
         // Set default radius from API
         if (reg?.Geolocation?.InitialRange) {
@@ -718,9 +719,10 @@ export default function Registration() {
         // Registration successful!
         setSubmitSuccess(true)
         
-        // Wait a moment to show success message, then redirect to matches
+        // Wait a moment to show success message, then redirect to questionnaire
+        // New users have status=1 (questionnaire incomplete) and must complete it first
         setTimeout(() => {
-          window.location.href = "/matches"
+          window.location.href = "/questionnaire"
         }, 2000)
       } else {
         // Registration failed
@@ -1248,19 +1250,20 @@ export default function Registration() {
           <h3 className="font-semibold text-gray-800">{physical?.MyWeight?.Header || "Physically, I consider myself..."}</h3>
           <RadioGroup value={formState.myWeight} onValueChange={(v) => updateForm("myWeight", v)}>
             <div className="grid grid-cols-2 gap-2">
-              {weightOptions.map((opt) => {
-                const isSelected = formState.myWeight === opt.Desc
+              {weightOptions.map((opt, idx) => {
+                const val = String(idx + 1)
+                const isSelected = formState.myWeight === val
                 return (
                   <div
-                    key={opt.Desc}
+                    key={val}
                     className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
                       isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
                     }`}
                     style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
-                    onClick={() => updateForm("myWeight", opt.Desc)}
+                    onClick={() => updateForm("myWeight", val)}
                   >
-                    <RadioGroupItem value={opt.Desc} id={`myWeight-${opt.Desc}`} />
-                    <Label htmlFor={`myWeight-${opt.Desc}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
+                    <RadioGroupItem value={val} id={`myWeight-${val}`} />
+                    <Label htmlFor={`myWeight-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
                   </div>
                 )
               })}
@@ -1270,23 +1273,24 @@ export default function Registration() {
         <div className="space-y-3 pt-4 border-t">
           <h3 className="font-semibold text-gray-800">{physical?.SearchWeight?.Header || "I'm looking for someone with a physique..."}</h3>
           <div className="grid grid-cols-2 gap-2">
-            {(physical?.SearchWeight?.Option || weightOptions).map((opt) => {
-              const isSelected = formState.searchWeight.includes(opt.Desc)
+            {(physical?.SearchWeight?.Option || weightOptions).map((opt, idx) => {
+              const val = String(idx + 1)
+              const isSelected = formState.searchWeight.includes(val)
               return (
                 <div
-                  key={opt.Desc}
+                  key={val}
                   className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
                     isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
                   }`}
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
-                  onClick={() => toggleArrayValue("searchWeight", opt.Desc)}
+                  onClick={() => toggleArrayValue("searchWeight", val)}
                 >
                   <Checkbox
-                    id={`searchWeight-${opt.Desc}`}
+                    id={`searchWeight-${val}`}
                     checked={isSelected}
-                    onCheckedChange={() => toggleArrayValue("searchWeight", opt.Desc)}
+                    onCheckedChange={() => toggleArrayValue("searchWeight", val)}
                   />
-                  <Label htmlFor={`searchWeight-${opt.Desc}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
+                  <Label htmlFor={`searchWeight-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
                 </div>
               )
             })}
@@ -1296,19 +1300,20 @@ export default function Registration() {
           <h3 className="font-semibold text-gray-800">{physical?.MyHeight?.Header || "Physically, I am considered..."}</h3>
           <RadioGroup value={formState.myHeight} onValueChange={(v) => updateForm("myHeight", v)}>
             <div className="space-y-2">
-              {heightOptions.map((opt) => {
-                const isSelected = formState.myHeight === opt.Desc
+              {heightOptions.map((opt, idx) => {
+                const val = String(idx + 1)
+                const isSelected = formState.myHeight === val
                 return (
                   <div
-                    key={opt.Desc}
+                    key={val}
                     className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
                       isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
                     }`}
                     style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
-                    onClick={() => updateForm("myHeight", opt.Desc)}
+                    onClick={() => updateForm("myHeight", val)}
                   >
-                    <RadioGroupItem value={opt.Desc} id={`myHeight-${opt.Desc}`} />
-                    <Label htmlFor={`myHeight-${opt.Desc}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
+                    <RadioGroupItem value={val} id={`myHeight-${val}`} />
+                    <Label htmlFor={`myHeight-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
                   </div>
                 )
               })}
@@ -1318,23 +1323,24 @@ export default function Registration() {
         <div className="space-y-3 pt-4 border-t">
           <h3 className="font-semibold text-gray-800">{physical?.SearchHeight?.Header || "I'm looking for someone who is..."}</h3>
           <div className="space-y-2">
-            {(physical?.SearchHeight?.Option || heightOptions).map((opt) => {
-              const isSelected = formState.searchHeight.includes(opt.Desc)
+            {(physical?.SearchHeight?.Option || heightOptions).map((opt, idx) => {
+              const val = String(idx + 1)
+              const isSelected = formState.searchHeight.includes(val)
               return (
                 <div
-                  key={opt.Desc}
+                  key={val}
                   className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
                     isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
                   }`}
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
-                  onClick={() => toggleArrayValue("searchHeight", opt.Desc)}
+                  onClick={() => toggleArrayValue("searchHeight", val)}
                 >
                   <Checkbox
-                    id={`searchHeight-${opt.Desc}`}
+                    id={`searchHeight-${val}`}
                     checked={isSelected}
-                    onCheckedChange={() => toggleArrayValue("searchHeight", opt.Desc)}
+                    onCheckedChange={() => toggleArrayValue("searchHeight", val)}
                   />
-                  <Label htmlFor={`searchHeight-${opt.Desc}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
+                  <Label htmlFor={`searchHeight-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
                 </div>
               )
             })}
@@ -1353,18 +1359,19 @@ export default function Registration() {
       <div className="space-y-4">
         <p className="text-gray-600 text-sm text-center">Select all that apply</p>
         <div className="space-y-3">
-          {options.map((opt) => {
-            const isSelected = formState.familyOptions.includes(opt.Desc)
+          {options.map((opt, idx) => {
+            const val = String(idx + 1)
+            const isSelected = formState.familyOptions.includes(val)
             return (
               <div
-                key={opt.Desc}
+                key={val}
                 className={`flex items-center space-x-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${
                   isSelected ? "" : "border-gray-100 hover:border-gray-200"
                 }`}
                 style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}10` } : {}}
-                onClick={() => toggleArrayValue("familyOptions", opt.Desc)}
+                onClick={() => toggleArrayValue("familyOptions", val)}
               >
-                <Checkbox checked={isSelected} onCheckedChange={() => toggleArrayValue("familyOptions", opt.Desc)} />
+                <Checkbox checked={isSelected} onCheckedChange={() => toggleArrayValue("familyOptions", val)} />
                 <span className="text-sm text-gray-900">{opt.Desc}</span>
               </div>
             )
@@ -1383,19 +1390,20 @@ export default function Registration() {
         <div className="space-y-3">
           <h3 className="font-semibold text-gray-800">{social?.MySmoking?.Header || "I consider myself a ..."}</h3>
           <RadioGroup value={formState.mySmoking} onValueChange={(v) => updateForm("mySmoking", v)}>
-            {(social?.MySmoking?.Option || []).map((opt) => {
-              const isSelected = formState.mySmoking === opt.Desc
+            {(social?.MySmoking?.Option || []).map((opt, idx) => {
+              const val = String(idx + 1)
+              const isSelected = formState.mySmoking === val
               return (
                 <div
-                  key={opt.Desc}
+                  key={val}
                   className={`flex items-center space-x-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
                     isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
                   }`}
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
-                  onClick={() => updateForm("mySmoking", opt.Desc)}
+                  onClick={() => updateForm("mySmoking", val)}
                 >
-                  <RadioGroupItem value={opt.Desc} id={`mySmoking-${opt.Desc}`} />
-                  <Label htmlFor={`mySmoking-${opt.Desc}`} className="cursor-pointer text-gray-900 flex-1">{opt.Desc}</Label>
+                  <RadioGroupItem value={val} id={`mySmoking-${val}`} />
+                  <Label htmlFor={`mySmoking-${val}`} className="cursor-pointer text-gray-900 flex-1">{opt.Desc}</Label>
                 </div>
               )
             })}
@@ -1403,23 +1411,24 @@ export default function Registration() {
         </div>
         <div className="space-y-3 pt-4 border-t">
           <h3 className="font-semibold text-gray-800">{social?.SearchSmoking?.Header || "Open to meeting..."}</h3>
-          {(social?.SearchSmoking?.Option || []).map((opt) => {
-            const isSelected = formState.searchSmoking.includes(opt.Desc)
+          {(social?.SearchSmoking?.Option || []).map((opt, idx) => {
+            const val = String(idx + 1)
+            const isSelected = formState.searchSmoking.includes(val)
             return (
               <div
-                key={opt.Desc}
+                key={val}
                 className={`flex items-center space-x-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
                   isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
                 }`}
                 style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
-                onClick={() => toggleArrayValue("searchSmoking", opt.Desc)}
+                onClick={() => toggleArrayValue("searchSmoking", val)}
               >
                 <Checkbox
-                  id={`searchSmoking-${opt.Desc}`}
+                  id={`searchSmoking-${val}`}
                   checked={isSelected}
-                  onCheckedChange={() => toggleArrayValue("searchSmoking", opt.Desc)}
+                  onCheckedChange={() => toggleArrayValue("searchSmoking", val)}
                 />
-                <Label htmlFor={`searchSmoking-${opt.Desc}`} className="cursor-pointer text-gray-900 flex-1">{opt.Desc}</Label>
+                <Label htmlFor={`searchSmoking-${val}`} className="cursor-pointer text-gray-900 flex-1">{opt.Desc}</Label>
               </div>
             )
           })}
@@ -1427,19 +1436,20 @@ export default function Registration() {
         <div className="space-y-3 pt-4 border-t">
           <h3 className="font-semibold text-gray-800">{social?.MyDrinking?.Header || "When it comes to drinking..."}</h3>
           <RadioGroup value={formState.myDrinking} onValueChange={(v) => updateForm("myDrinking", v)}>
-            {(social?.MyDrinking?.Option || []).map((opt) => {
-              const isSelected = formState.myDrinking === opt.Desc
+            {(social?.MyDrinking?.Option || []).map((opt, idx) => {
+              const val = String(idx + 1)
+              const isSelected = formState.myDrinking === val
               return (
                 <div
-                  key={opt.Desc}
+                  key={val}
                   className={`flex items-center space-x-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
                     isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
                   }`}
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
-                  onClick={() => updateForm("myDrinking", opt.Desc)}
+                  onClick={() => updateForm("myDrinking", val)}
                 >
-                  <RadioGroupItem value={opt.Desc} id={`myDrinking-${opt.Desc}`} />
-                  <Label htmlFor={`myDrinking-${opt.Desc}`} className="cursor-pointer text-gray-900 flex-1">{opt.Desc}</Label>
+                  <RadioGroupItem value={val} id={`myDrinking-${val}`} />
+                  <Label htmlFor={`myDrinking-${val}`} className="cursor-pointer text-gray-900 flex-1">{opt.Desc}</Label>
                 </div>
               )
             })}
@@ -1447,23 +1457,24 @@ export default function Registration() {
         </div>
         <div className="space-y-3 pt-4 border-t">
           <h3 className="font-semibold text-gray-800">{social?.SearchDrinking?.Header || "Open to meeting..."}</h3>
-          {(social?.SearchDrinking?.Option || []).map((opt) => {
-            const isSelected = formState.searchDrinking.includes(opt.Desc)
+          {(social?.SearchDrinking?.Option || []).map((opt, idx) => {
+            const val = String(idx + 1)
+            const isSelected = formState.searchDrinking.includes(val)
             return (
               <div
-                key={opt.Desc}
+                key={val}
                 className={`flex items-center space-x-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
                   isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
                 }`}
                 style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
-                onClick={() => toggleArrayValue("searchDrinking", opt.Desc)}
+                onClick={() => toggleArrayValue("searchDrinking", val)}
               >
                 <Checkbox
-                  id={`searchDrinking-${opt.Desc}`}
+                  id={`searchDrinking-${val}`}
                   checked={isSelected}
-                  onCheckedChange={() => toggleArrayValue("searchDrinking", opt.Desc)}
+                  onCheckedChange={() => toggleArrayValue("searchDrinking", val)}
                 />
-                <Label htmlFor={`searchDrinking-${opt.Desc}`} className="cursor-pointer text-gray-900 flex-1">{opt.Desc}</Label>
+                <Label htmlFor={`searchDrinking-${val}`} className="cursor-pointer text-gray-900 flex-1">{opt.Desc}</Label>
               </div>
             )
           })}
@@ -1482,19 +1493,20 @@ export default function Registration() {
           <h3 className="font-semibold text-gray-800">{work?.MyWork?.Header || "My job type"}</h3>
           <RadioGroup value={formState.myWorkType} onValueChange={(v) => updateForm("myWorkType", v)}>
             <div className="grid grid-cols-2 gap-2">
-              {(work?.MyWork?.Option || []).map((opt) => {
-                const isSelected = formState.myWorkType === opt.Desc
+              {(work?.MyWork?.Option || []).map((opt, idx) => {
+                const val = String(idx + 1)
+                const isSelected = formState.myWorkType === val
                 return (
                   <div
-                    key={opt.Desc}
+                    key={val}
                     className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
                       isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
                     }`}
                     style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
-                    onClick={() => updateForm("myWorkType", opt.Desc)}
+                    onClick={() => updateForm("myWorkType", val)}
                   >
-                    <RadioGroupItem value={opt.Desc} id={`myWorkType-${opt.Desc}`} />
-                    <Label htmlFor={`myWorkType-${opt.Desc}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
+                    <RadioGroupItem value={val} id={`myWorkType-${val}`} />
+                    <Label htmlFor={`myWorkType-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
                   </div>
                 )
               })}
@@ -1504,19 +1516,20 @@ export default function Registration() {
         <div className="space-y-3 pt-4 border-t">
           <h3 className="font-semibold text-gray-800">My work schedule</h3>
           <RadioGroup value={formState.myWorkShift} onValueChange={(v) => updateForm("myWorkShift", v)}>
-            {(work?.MyWork?.Shift || []).map((opt) => {
-              const isSelected = formState.myWorkShift === opt.Desc
+            {(work?.MyWork?.Shift || []).map((opt, idx) => {
+              const val = String(idx + 1)
+              const isSelected = formState.myWorkShift === val
               return (
                 <div
-                  key={opt.Desc}
+                  key={val}
                   className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
                     isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
                   }`}
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
-                  onClick={() => updateForm("myWorkShift", opt.Desc)}
+                  onClick={() => updateForm("myWorkShift", val)}
                 >
-                  <RadioGroupItem value={opt.Desc} id={`myWorkShift-${opt.Desc}`} />
-                  <Label htmlFor={`myWorkShift-${opt.Desc}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
+                  <RadioGroupItem value={val} id={`myWorkShift-${val}`} />
+                  <Label htmlFor={`myWorkShift-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
                 </div>
               )
             })}
@@ -1525,23 +1538,24 @@ export default function Registration() {
         <div className="space-y-3 pt-4 border-t">
           <h3 className="font-semibold text-gray-800">{work?.SearchWork?.Header || "Open to meet..."}</h3>
           <div className="grid grid-cols-2 gap-2">
-            {(work?.SearchWork?.Option || []).map((opt) => {
-              const isSelected = formState.searchWorkType.includes(opt.Desc)
+            {(work?.SearchWork?.Option || []).map((opt, idx) => {
+              const val = String(idx + 1)
+              const isSelected = formState.searchWorkType.includes(val)
               return (
                 <div
-                  key={opt.Desc}
+                  key={val}
                   className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
                     isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
                   }`}
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
-                  onClick={() => toggleArrayValue("searchWorkType", opt.Desc)}
+                  onClick={() => toggleArrayValue("searchWorkType", val)}
                 >
                   <Checkbox
-                    id={`searchWorkType-${opt.Desc}`}
+                    id={`searchWorkType-${val}`}
                     checked={isSelected}
-                    onCheckedChange={() => toggleArrayValue("searchWorkType", opt.Desc)}
+                    onCheckedChange={() => toggleArrayValue("searchWorkType", val)}
                   />
-                  <Label htmlFor={`searchWorkType-${opt.Desc}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
+                  <Label htmlFor={`searchWorkType-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
                 </div>
               )
             })}
@@ -1705,7 +1719,7 @@ export default function Registration() {
           </div>
           <div className="flex items-center justify-center gap-2 text-gray-500">
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Redirecting to matches...</span>
+            <span>Redirecting to questionnaire...</span>
           </div>
         </div>
       )
