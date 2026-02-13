@@ -74,13 +74,27 @@ export default function MatchCard({
     const displayName = alias ?? "User"
     const displayScore = compatibilityScore ?? 0
 
+    // Store match data in sessionStorage for profile page to use as fallback
+    const handleMatchClick = () => {
+        sessionStorage.setItem('currentMatch', JSON.stringify({
+            id,
+            alias,
+            avatar,
+            age,
+            homeTown,
+            intro,
+            compatibilityScore,
+            distance
+        }))
+    }
+
     return (
         <Card className="overflow-hidden border-border/40 bg-card transition-all duration-200 hover:border-border/80 hover:shadow-lg">
             <div className="bg-gradient-to-r from-pink-500 to-purple-500 px-4 py-2.5" />
 
             <CardContent className="p-5">
                 <div className="flex flex-col sm:flex-row gap-4">
-                    <Link href={href} className="relative flex-shrink-0 self-center sm:self-start">
+                    <Link href={href} onClick={handleMatchClick} className="relative flex-shrink-0 self-center sm:self-start">
                         <div className="p-0.5 rounded-full bg-gradient-to-br from-pink-500 to-purple-500">
                             <div className="rounded-full bg-background p-1">
                                 <Avatar className="h-24 w-24 ring-2 ring-background">
@@ -94,7 +108,7 @@ export default function MatchCard({
                     </Link>
 
                     <div className="flex flex-1 min-w-0">
-                        <Link href={href} className="flex-1 min-w-0 space-y-3">
+                        <Link href={href} onClick={handleMatchClick} className="flex-1 min-w-0 space-y-3">
                             <div>
                                 <h3 className="text-lg font-semibold tracking-tight truncate">
                                     {alias}
@@ -112,7 +126,7 @@ export default function MatchCard({
 
                         <div className="flex flex-col items-end justify-between gap-3 ml-4">
                             <RadialProgress value={displayScore} />
-                            <Link href={href}>
+                            <Link href={href} onClick={handleMatchClick}>
                                 <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground hidden sm:inline-flex">
                                     View profile
                                     <ChevronRight className="ml-1 h-4 w-4" />
