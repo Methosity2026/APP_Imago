@@ -1,8 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { ChatCard } from "@/components/chat-card"
-import { InterestsSection } from "@/components/interests-section"
+import { ChatCard } from "@/components/chat-card.tsx"
+import { InterestsSection } from "@/components/interests-section.tsx"
 import { normalizeMatchProfile, type NormalizedProfile } from "@/utils/profile-normalizer"
 import {
     ChevronLeft,
