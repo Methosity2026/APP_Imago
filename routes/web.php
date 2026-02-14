@@ -66,6 +66,7 @@ Route::prefix("/api")->group(function () {
     Route::post('/validate-twoway', [ApiController::class, "validateTwoWay"]);
     Route::put('/password', [ApiController::class, "updatePassword"]);
     Route::put('/member', [ApiController::class, "updateMember"]);
+    Route::put('/intro', [ApiController::class, "updateIntro"]); // Text-only updates (safe, no GPS bug)
 
     // Account & Preferences API
     Route::post('/account-unlock', [ApiController::class, "accountUnlock"]);

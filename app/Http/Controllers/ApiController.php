@@ -811,6 +811,51 @@ class ApiController extends Controller
         return response()->json($decoded ?? ['raw' => $raw]);
     }
 
+    /**
+     * UpdateIntro - Update member intro and bio text ONLY
+     * Imago: PUT https://imago.pcscloud.net/UpdateIntro
+     *
+     * CRITICAL: Use this for text-only updates instead of MemberUpdate!
+     * MemberUpdate requires full payload - partial updates cause GPS trigger bug.
+     *
+     * Fields:
+     * - Member_Intro: Short text in match list (max 300 chars)
+     * - Member_Bio: Long text in profile (max 1500 chars)
+     *
+     * To update only one field, send empty string for the other.
+     * Returns { Status: 1 } on success.
+     */
+    public function updateIntro(Request $request)
+    {
+        $token = $_COOKIE['atoken'] ?? null;
+        $mbrId = $_COOKIE['aid'] ?? null;
+
+        if (!$token || !$mbrId) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $request->validate([
+            'Member_Bio' => 'nullable|string|max:1500',
+            'Member_Intro' => 'nullable|string|max:300',
+        ]);
+
+        $payload = [
+            "MBR_ID" => (int)$mbrId,
+            "MBR_TOKEN" => $token,
+            "Member_Bio" => $request->input('Member_Bio', ''),
+            "Member_Intro" => $request->input('Member_Intro', ''),
+        ];
+
+        Log::info('UpdateIntro payload:', $payload);
+
+        $raw = CurlHelper::put("UpdateIntro", $payload);
+        $decoded = json_decode($raw, true);
+
+        Log::info('UpdateIntro response:', $decoded ?? ['raw' => $raw]);
+
+        return response()->json($decoded ?? ['raw' => $raw]);
+    }
+
     // ========== ACCOUNT & PREFERENCES API ==========
 
     /**
