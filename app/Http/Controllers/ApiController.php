@@ -110,8 +110,9 @@ class ApiController extends Controller
             'mySex' => 'required|string|in:male,female,trans,bi',
             'searchSex' => 'required|array|min:1',
             'birthYear' => 'required|integer|min:1920|max:' . (date('Y') - 18),
-            'preferredAgeMin' => 'nullable|integer|min:18',
-            'preferredAgeMax' => 'nullable|integer|max:99',
+            'preferredAgeRanges' => 'required|array|min:1',
+            'preferredAgeRanges.*.min' => 'required|integer|min:18',
+            'preferredAgeRanges.*.max' => 'required|integer|max:99',
             'languages' => 'required|array|min:1',
             'introText' => 'required|string|min:20|max:2000',
             'activities' => 'required|array|min:1',
@@ -146,15 +147,30 @@ class ApiController extends Controller
         // Format DOB as YYYYMMDD (assuming birthYear, default to Jan 1)
         $dob = $validated['birthYear'] . '0101';
 
-        // Build age selection string from min/max
-        $ageMin = $validated['preferredAgeMin'] ?? 25;
-        $ageMax = $validated['preferredAgeMax'] ?? 65;
+        // Build age selection string from array of ranges
+        // Frontend sends array of {min, max} objects (e.g. [{min: 45, max: 54}, {min: 55, max: 64}])
+        // Convert to 1-based indices: 1=25-34, 2=35-44, 3=45-54, 4=55-64, 5=65+
+        $ageRanges = $validated['preferredAgeRanges'] ?? [];
         $ageSelection = [];
-        if ($ageMin <= 34) $ageSelection[] = '1';
-        if ($ageMin <= 44 && $ageMax >= 35) $ageSelection[] = '2';
-        if ($ageMin <= 54 && $ageMax >= 45) $ageSelection[] = '3';
-        if ($ageMin <= 64 && $ageMax >= 55) $ageSelection[] = '4';
-        if ($ageMax >= 65) $ageSelection[] = '5';
+        $rangeMap = [
+            ['min' => 25, 'max' => 34, 'index' => '1'],
+            ['min' => 35, 'max' => 44, 'index' => '2'],
+            ['min' => 45, 'max' => 54, 'index' => '3'],
+            ['min' => 55, 'max' => 64, 'index' => '4'],
+            ['min' => 65, 'max' => 99, 'index' => '5'],
+        ];
+        foreach ($ageRanges as $selectedRange) {
+            foreach ($rangeMap as $range) {
+                if ($selectedRange['min'] == $range['min'] && $selectedRange['max'] == $range['max']) {
+                    $ageSelection[] = $range['index'];
+                    break;
+                }
+            }
+        }
+        // Fallback to first range if none selected
+        if (empty($ageSelection)) {
+            $ageSelection[] = '1';
+        }
 
         // Build languages string (semicolon separated)
         $languagesStr = implode(' ; ', $validated['languages']);

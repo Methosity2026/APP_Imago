@@ -36,6 +36,7 @@ import {
   Loader2,
   Edit3,
   ChevronDown,
+  X,
 } from "lucide-react"
 import { Link } from "@inertiajs/react"
 import { apiCall } from "@/api"
@@ -189,8 +190,7 @@ type FormState = {
   searchSex: string[]
   // Age
   birthYear: string
-  preferredAgeMin: number
-  preferredAgeMax: number
+  preferredAgeRanges: Array<{min: number, max: number}>
   // Communication
   languages: string[]
   // Physical
@@ -244,8 +244,7 @@ const initialFormState: FormState = {
   mySex: "",
   searchSex: [],
   birthYear: "",
-  preferredAgeMin: 25,
-  preferredAgeMax: 34,
+  preferredAgeRanges: [],
   languages: [],
   myWeight: "",
   searchWeight: [],
@@ -417,22 +416,64 @@ export default function Registration() {
     return sexData.Sexe.find((s) => s.Language === "English") || sexData.Sexe[0]
   }, [sexData])
 
-  // Design System Color Palette (from documentation)
+  // HTML Color Name to Hex Converter (from API JSON)
+  const htmlColorToHex = (colorName: string): string => {
+    const colorMap: Record<string, string> = {
+      "HotPink": "#FF69B4",
+      "AliceBlue": "#F0F8FF",
+      "Chartreuse": "#7FFF00",
+      "LemonChiffon": "#FFFACD",
+      "IndianRed": "#CD5C5C",
+      "CadetBlue": "#5F9EA0",
+      "Brown": "#A52A2A",
+      "DimGray": "#696969",
+      "Beige": "#F5F5DC",
+      "Chocolate": "#D2691E",
+      "DarkCyan": "#008B8B",
+    }
+    return colorMap[colorName] || "#6C5CE7" // Fallback to Go-Imago brand purple
+  }
+
+  // Calculate relative luminance (WCAG formula)
+  const getLuminance = (hex: string): number => {
+    const rgb = parseInt(hex.slice(1), 16)
+    const r = ((rgb >> 16) & 0xff) / 255
+    const g = ((rgb >> 8) & 0xff) / 255
+    const b = ((rgb >> 0) & 0xff) / 255
+
+    const [rs, gs, bs] = [r, g, b].map(c =>
+      c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+    )
+
+    return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs
+  }
+
+  // Get contrasting text color (white or dark) based on background
+  const getContrastText = (bgHex: string): string => {
+    const luminance = getLuminance(bgHex)
+    // If background is very light (luminance > 0.8), use dark text
+    // Otherwise use white text (this keeps bright colors like Chartreuse with white text)
+    return luminance > 0.8 ? "#1F2937" : "#FFFFFF"
+  }
+
+  // Design System Color Palette (from API JSON - BckColor values)
   const stepColors: Record<string, string> = {
-    login: "#ec4899",       // pink-500
-    geolocation: "#22c55e", // green-500
-    sex: "#eab308",         // yellow-500
-    age: "#ec4899",         // pink-500
-    communication: "#ef4444", // red-500
-    physical: "#ec4899",    // pink-500
-    family: "#3b82f6",      // blue-500
-    social: "#d97706",      // amber-600
-    work: "#eab308",        // yellow-500
-    intro: "#ec4899",       // pink-500
-    activity: "#d97706",    // amber-600
-    photo: "#3b82f6",       // blue-500
-    avatar: "#06b6d4",      // cyan-500
-    confirmation: "#22c55e", // green-500
+    login: htmlColorToHex("HotPink"),        // #FF69B4
+    geolocation: htmlColorToHex("Chartreuse"), // #7FFF00
+    sex: htmlColorToHex("LemonChiffon"),     // #FFFACD
+    age: htmlColorToHex("HotPink"),          // #FF69B4
+    communication: htmlColorToHex("IndianRed"), // #CD5C5C
+    physical: htmlColorToHex("HotPink"),     // #FF69B4 (Weight)
+    physicalHeight: htmlColorToHex("IndianRed"), // #CD5C5C (Height - for future use)
+    family: htmlColorToHex("CadetBlue"),     // #5F9EA0
+    social: htmlColorToHex("Brown"),         // #A52A2A (Smoking)
+    socialDrinking: htmlColorToHex("DimGray"), // #696969 (Drinking - for future use)
+    work: htmlColorToHex("Beige"),           // #F5F5DC
+    intro: htmlColorToHex("HotPink"),        // #FF69B4
+    activity: htmlColorToHex("Brown"),       // #A52A2A
+    photo: htmlColorToHex("CadetBlue"),      // #5F9EA0
+    avatar: htmlColorToHex("HotPink"),       // #FF69B4 (default to HotPink)
+    confirmation: "#22c55e",                 // green-500 (success color)
   }
 
   // Helper to safely get string value (avoid rendering objects)
@@ -542,6 +583,7 @@ export default function Registration() {
           const currentYear = new Date().getFullYear()
           if (year < 1920 || year > currentYear - 18) errors.push("Please enter a valid birth year (18+)")
         }
+        if (formState.preferredAgeRanges.length === 0) errors.push("Please select at least one age range")
         break
 
       case 4: // Communication
@@ -684,8 +726,7 @@ export default function Registration() {
         mySex: formState.mySex,
         searchSex: formState.searchSex,
         birthYear: parseInt(formState.birthYear),
-        preferredAgeMin: formState.preferredAgeMin,
-        preferredAgeMax: formState.preferredAgeMax,
+        preferredAgeRanges: formState.preferredAgeRanges,
         languages: formState.languages,
         myWeight: formState.myWeight,
         searchWeight: formState.searchWeight,
@@ -1071,41 +1112,35 @@ export default function Registration() {
     return (
       <div className="space-y-6">
         <div className="space-y-3">
-          <Label className="font-semibold text-gray-800 text-sm">{age?.MyAge || "Year of birth?"}</Label>
-          
           {/* Clean single dropdown for birth year */}
-          <Select
-            value={formState.birthYear}
-            onValueChange={(value) => updateForm("birthYear", value)}
-          >
-            <SelectTrigger className="w-full h-12 text-base">
-              <SelectValue placeholder="Select your birth year..." />
-            </SelectTrigger>
-            <SelectContent className="max-h-64">
-              {birthYears.map((year) => (
-                <SelectItem key={year} value={year}>
-                  {year}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex justify-center">
+            <Select
+              value={formState.birthYear}
+              onValueChange={(value) => updateForm("birthYear", value)}
+            >
+              <SelectTrigger className="w-32 h-10">
+                <SelectValue placeholder="Year..." />
+              </SelectTrigger>
+              <SelectContent className="max-h-64">
+                {birthYears.map((year) => (
+                  <SelectItem key={year} value={year}>
+                    {year}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-          <p className="text-xs text-gray-500 text-center">
-            Type to search when dropdown is open (e.g. type "1990")
-          </p>
+          <Label className="font-semibold text-gray-800 text-sm text-center block">{age?.MyAge || "Year of birth?"}</Label>
         </div>
         <div className="space-y-3 pt-4 border-t">
           <h3 className="font-semibold text-gray-800 text-sm">{age?.SubHeader || "I would like to meet someone whose age is..."}</h3>
-          <RadioGroup
-            value={`${formState.preferredAgeMin}-${formState.preferredAgeMax}`}
-            onValueChange={(v) => {
-              const [min, max] = v.split("-").map(Number)
-              updateForm("preferredAgeMin", min)
-              updateForm("preferredAgeMax", max)
-            }}
-          >
+          <p className="text-xs text-gray-500">Select one or more age ranges</p>
+          <div className="space-y-2">
             {options.map((opt) => {
-              const isSelected = formState.preferredAgeMin === opt.Min && formState.preferredAgeMax === opt.Max
+              const isSelected = formState.preferredAgeRanges.some(
+                range => range.min === opt.Min && range.max === opt.Max
+              )
               return (
                 <div
                   key={opt.desc}
@@ -1114,16 +1149,27 @@ export default function Registration() {
                   }`}
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}20` } : {}}
                   onClick={() => {
-                    updateForm("preferredAgeMin", opt.Min)
-                    updateForm("preferredAgeMax", opt.Max)
+                    const newRanges = isSelected
+                      ? formState.preferredAgeRanges.filter(r => !(r.min === opt.Min && r.max === opt.Max))
+                      : [...formState.preferredAgeRanges, { min: opt.Min, max: opt.Max }]
+                    updateForm("preferredAgeRanges", newRanges)
                   }}
                 >
-                  <RadioGroupItem value={`${opt.Min}-${opt.Max}`} id={`age-${opt.Min}`} />
-                  <Label htmlFor={`age-${opt.Min}`} className="cursor-pointer flex-1 text-sm sm:text-base text-gray-900">{opt.desc}</Label>
+                  <Checkbox
+                    id={`age-${opt.Min}-${opt.Max}`}
+                    checked={isSelected}
+                    onCheckedChange={() => {
+                      const newRanges = isSelected
+                        ? formState.preferredAgeRanges.filter(r => !(r.min === opt.Min && r.max === opt.Max))
+                        : [...formState.preferredAgeRanges, { min: opt.Min, max: opt.Max }]
+                      updateForm("preferredAgeRanges", newRanges)
+                    }}
+                  />
+                  <Label htmlFor={`age-${opt.Min}-${opt.Max}`} className="cursor-pointer flex-1 text-sm sm:text-base text-gray-900">{opt.desc}</Label>
                 </div>
               )
             })}
-          </RadioGroup>
+          </div>
         </div>
       </div>
     )
@@ -1151,7 +1197,7 @@ export default function Registration() {
     )
 
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 pb-16 sm:pb-0">
         <p className="text-gray-600 text-sm text-center">
           {registrationData?.Communication?.LanguageCaption || "Select languages you speak"}
         </p>
@@ -1168,12 +1214,12 @@ export default function Registration() {
                   type="button"
                   onClick={() => toggleArrayValue("languages", lang.ISO_Code)}
                   className={`px-6 py-3 rounded-xl border-2 font-medium text-sm transition-all ${
-                    isSelected 
-                      ? "text-white shadow-md scale-105" 
+                    isSelected
+                      ? "text-white shadow-md scale-105"
                       : "border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50"
                   }`}
-                  style={isSelected ? { 
-                    borderColor: stepColor, 
+                  style={isSelected ? {
+                    borderColor: stepColor,
                     backgroundColor: stepColor,
                   } : {}}
                 >
@@ -1679,25 +1725,101 @@ export default function Registration() {
   }
 
   const renderAvatarStep = () => {
-    const stepColor = steps[currentStep]?.color || "#06B6D4"
+    const stepColor = steps[currentStep]?.color || "#FF69B4"
+    const profilePic = formState.photos[0] // First photo is the profile picture
+
     return (
-      <div className="space-y-4">
-        <p className="text-gray-600 text-sm text-center mb-4">Select an avatar to represent you</p>
-        <div className="flex justify-center gap-4 flex-wrap">
-          {["😊", "😎", "🤗", "😄", "🥰", "😇"].map((emoji, i) => (
-            <button
-              key={i}
-              className="w-14 h-14 text-2xl rounded-full border-2 transition-all hover:scale-110"
-              style={{
-                borderColor: formState.avatarSelected ? stepColor : "#e5e7eb",
-                backgroundColor: formState.avatarSelected ? `${stepColor}10` : "transparent"
+      <div className="space-y-6">
+        <p className="text-gray-600 text-sm text-center mb-4">
+          {profilePic?.preview ? "Your profile picture" : "Upload a profile picture to represent you"}
+        </p>
+
+        <div className="flex flex-col items-center gap-6">
+          {/* Profile Picture Preview with Click-to-Upload */}
+          <label className="cursor-pointer relative group">
+            {profilePic?.preview ? (
+              <div className="relative">
+                <div className="w-40 h-40 rounded-full overflow-hidden border-4 shadow-lg" style={{ borderColor: stepColor }}>
+                  <img
+                    src={profilePic.preview}
+                    alt="Profile"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                {/* Hover overlay */}
+                <div className="absolute inset-0 bg-black/50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                  <Camera className="w-8 h-8 text-white" />
+                </div>
+              </div>
+            ) : (
+              <div
+                className="w-40 h-40 rounded-full border-4 border-dashed flex items-center justify-center hover:border-solid transition-all"
+                style={{ borderColor: stepColor + "40" }}
+              >
+                <div className="text-center">
+                  <Camera className="w-12 h-12 mx-auto mb-2" style={{ color: stepColor }} />
+                  <p className="text-xs font-medium" style={{ color: stepColor }}>Click to upload</p>
+                </div>
+              </div>
+            )}
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (file) {
+                  handlePhotoChange(0, file)
+                  updateForm("avatarSelected", true)
+                }
               }}
-              onClick={() => updateForm("avatarSelected", true)}
+            />
+          </label>
+
+          {/* Upload/Change Button */}
+          <label
+            className="cursor-pointer px-8 py-4 rounded-xl font-semibold text-lg transition-all hover:opacity-90 shadow-lg hover:shadow-xl flex items-center gap-3"
+            style={{
+              backgroundColor: stepColor,
+              color: getContrastText(stepColor)
+            }}
+          >
+            <Camera className="w-6 h-6" />
+            <span>{profilePic?.preview ? "Change Photo" : "Upload Photo"}</span>
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (file) {
+                  handlePhotoChange(0, file)
+                  updateForm("avatarSelected", true)
+                }
+              }}
+            />
+          </label>
+
+          {profilePic?.preview && (
+            <button
+              onClick={() => {
+                handlePhotoChange(0, null)
+                updateForm("avatarSelected", false)
+              }}
+              className="text-sm text-gray-500 hover:text-red-500 transition-colors flex items-center gap-1"
             >
-              {emoji}
+              <X className="w-4 h-4" />
+              Remove photo
             </button>
-          ))}
+          )}
         </div>
+
+        <p className="text-xs text-gray-400 text-center mt-4">
+          {profilePic?.preview
+            ? "This is your main profile picture shown to other members"
+            : "Click the circle or button above to select a photo from your device"
+          }
+        </p>
       </div>
     )
   }
@@ -1751,8 +1873,11 @@ export default function Registration() {
         <Button
           onClick={handleSubmit}
           disabled={isSubmitting}
-          className="w-full h-12 text-white font-medium hover:opacity-90 rounded-xl disabled:opacity-60"
-          style={{ backgroundColor: stepColor }}
+          className="w-full h-12 font-medium hover:opacity-90 rounded-xl disabled:opacity-60"
+          style={{
+            backgroundColor: stepColor,
+            color: getContrastText(stepColor)
+          }}
         >
           {isSubmitting ? (
             <span className="flex items-center gap-2">
@@ -1839,7 +1964,7 @@ export default function Registration() {
             <span className="text-sm text-gray-600">
               Step {currentStep + 1} of {steps.length}
             </span>
-            <span className="text-sm font-semibold" style={{ color: currentStepColor }}>
+            <span className="text-sm font-semibold text-gray-900">
               {progressPercent}% Complete
             </span>
           </div>
@@ -1858,13 +1983,13 @@ export default function Registration() {
                     className={`
                       w-12 h-12 rounded-full flex items-center justify-center
                       transition-all duration-300
-                      ${isCompleted ? "text-white scale-95" : ""}
+                      ${isCompleted ? "scale-95" : ""}
                       ${isCurrent ? "scale-110" : ""}
                       ${!isCompleted && !isCurrent ? "bg-gray-100 text-gray-400" : ""}
                     `}
                     style={{
                       backgroundColor: isCompleted || isCurrent ? hexColor : undefined,
-                      color: isCompleted || isCurrent ? "white" : undefined,
+                      color: isCompleted || isCurrent ? getContrastText(hexColor) : undefined,
                       boxShadow: isCurrent
                         ? `0 0 0 4px white, 0 0 0 8px ${hexColor}`
                         : isCompleted
@@ -1899,12 +2024,16 @@ export default function Registration() {
               {/* Step Icon & Title */}
               <div className="text-center mb-6">
                 <div
-                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center mx-auto mb-4"
-                  style={{ backgroundColor: `${currentStepColor}20` }}
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg"
+                  style={{ backgroundColor: currentStepColor }}
                 >
                   {React.createElement(steps[currentStep].icon, {
                     className: "w-8 h-8 sm:w-10 sm:h-10",
-                    style: { color: currentStepColor }
+                    style: {
+                      color: currentStep === 2 ? "white" : getContrastText(currentStepColor)
+                    },
+                    fill: currentStep === 2 ? "white" : "none",
+                    strokeWidth: currentStep === 2 ? 0 : undefined
                   })}
                 </div>
                 <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-1">
@@ -1934,32 +2063,38 @@ export default function Registration() {
       </div>
 
       {/* Fixed Footer Navigation */}
-      {currentStep < steps.length - 1 && (
-        <div className="bg-white border-t border-gray-100 sticky bottom-0 z-10">
-          <div className="max-w-2xl mx-auto px-4 py-4 space-y-3">
+      <div className="bg-white border-t border-gray-100 sticky bottom-0 z-10">
+        <div className="max-w-2xl mx-auto px-4 py-4 space-y-3">
+          {/* Next/Continue button - hide on confirmation step */}
+          {currentStep < steps.length - 1 && (
             <Button
               onClick={nextStep}
-              className={`w-full h-12 sm:h-14 text-white text-base sm:text-lg font-semibold rounded-xl shadow-md transition-all ${
+              className={`w-full h-12 sm:h-14 text-base sm:text-lg font-semibold rounded-xl shadow-md transition-all ${
                 !isCurrentStepValid ? "opacity-60" : "hover:opacity-90"
               }`}
-              style={{ backgroundColor: steps[currentStep]?.color || "#22c55e" }}
+              style={{
+                backgroundColor: steps[currentStep]?.color || "#22c55e",
+                color: getContrastText(steps[currentStep]?.color || "#22c55e")
+              }}
             >
               {isCurrentStepValid ? "Continue" : "Complete Required Fields"}
               <ArrowRight className="w-5 h-5 ml-2" />
             </Button>
+          )}
 
-            {currentStep > 0 && (
-              <button
-                onClick={prevStep}
-                className="w-full text-center text-gray-500 hover:text-gray-700 text-sm py-2 flex items-center justify-center"
-              >
-                <ArrowLeft className="w-4 h-4 mr-1" />
-                Previous
-              </button>
-            )}
-          </div>
+          {/* Previous button - show on all steps except first */}
+          {currentStep > 0 && (
+            <button
+              onClick={prevStep}
+              disabled={isSubmitting}
+              className="w-full text-center text-gray-500 hover:text-gray-700 text-sm py-2 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ArrowLeft className="w-4 h-4 mr-1" />
+              Previous
+            </button>
+          )}
         </div>
-      )}
+      </div>
     </div>
   )
 }
