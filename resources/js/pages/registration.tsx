@@ -7,6 +7,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Textarea } from "@/components/ui/textarea"
 import { Slider } from "@/components/ui/slider"
+import { Switch } from "@/components/ui/switch"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import {
   Select,
@@ -81,10 +82,10 @@ type RegistrationSchema = {
   Family: { Header: string; Option: { Desc: string }[] }
   Social: {
     Smoking: { Header: string }
-    MySmoking: { Header: string; Option: { Desc: string }[] }
+    MySmoking: { Header: string; IsDealBreaker?: boolean; Option: { Desc: string }[] }
     SearchSmoking: { Header: string; Option: { Desc: string }[] }
     Drinking: { Header: string }
-    MyDrinking: { Header: string; Option: { Desc: string }[] }
+    MyDrinking: { Header: string; IsDealBreaker?: boolean; Option: { Desc: string }[] }
     SearchDrinking: { Header: string; Option: { Desc: string }[] }
   }
   Work: {
@@ -202,8 +203,10 @@ type FormState = {
   familyOptions: string[]
   // Social
   mySmoking: string
+  smokingDealBreaker: boolean
   searchSmoking: string[]
   myDrinking: string
+  drinkingDealBreaker: boolean
   searchDrinking: string[]
   // Work
   myWorkType: string
@@ -252,8 +255,10 @@ const initialFormState: FormState = {
   searchHeight: [],
   familyOptions: [],
   mySmoking: "",
+  smokingDealBreaker: false,
   searchSmoking: [],
   myDrinking: "",
+  drinkingDealBreaker: false,
   searchDrinking: [],
   myWorkType: "",
   myWorkShift: "",
@@ -734,8 +739,10 @@ export default function Registration() {
         searchHeight: formState.searchHeight,
         familyOptions: formState.familyOptions,
         mySmoking: formState.mySmoking,
+        smokingDealBreaker: formState.smokingDealBreaker,
         searchSmoking: formState.searchSmoking,
         myDrinking: formState.myDrinking,
+        drinkingDealBreaker: formState.drinkingDealBreaker,
         searchDrinking: formState.searchDrinking,
         myWorkType: formState.myWorkType,
         myWorkShift: formState.myWorkShift,
@@ -1435,7 +1442,12 @@ export default function Registration() {
       <div className="space-y-5">
         <div className="space-y-3">
           <h3 className="font-semibold text-gray-800">{social?.MySmoking?.Header || "I consider myself a ..."}</h3>
-          <RadioGroup value={formState.mySmoking} onValueChange={(v) => updateForm("mySmoking", v)}>
+          <RadioGroup value={formState.mySmoking} onValueChange={(v) => {
+            updateForm("mySmoking", v)
+            if (formState.smokingDealBreaker) {
+              updateForm("searchSmoking", [v])
+            }
+          }}>
             {(social?.MySmoking?.Option || []).map((opt, idx) => {
               const val = String(idx + 1)
               const isSelected = formState.mySmoking === val
@@ -1446,7 +1458,12 @@ export default function Registration() {
                     isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
                   }`}
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
-                  onClick={() => updateForm("mySmoking", val)}
+                  onClick={() => {
+                    updateForm("mySmoking", val)
+                    if (formState.smokingDealBreaker) {
+                      updateForm("searchSmoking", [val])
+                    }
+                  }}
                 >
                   <RadioGroupItem value={val} id={`mySmoking-${val}`} />
                   <Label htmlFor={`mySmoking-${val}`} className="cursor-pointer text-gray-900 flex-1">{opt.Desc}</Label>
@@ -1454,34 +1471,66 @@ export default function Registration() {
               )
             })}
           </RadioGroup>
+          {social?.MySmoking?.IsDealBreaker && (
+            <div
+              className="flex items-center justify-between p-3 rounded-xl border-2 mt-3 transition-all"
+              style={formState.smokingDealBreaker ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
+            >
+              <Label htmlFor="smokingDealBreaker" className="cursor-pointer text-sm font-medium text-foreground">
+                This is a deal-breaker for me
+              </Label>
+              <Switch
+                id="smokingDealBreaker"
+                checked={formState.smokingDealBreaker}
+                onCheckedChange={(v) => {
+                  updateForm("smokingDealBreaker", v)
+                  if (v && formState.mySmoking) {
+                    updateForm("searchSmoking", [formState.mySmoking])
+                  }
+                }}
+              />
+            </div>
+          )}
         </div>
         <div className="space-y-3 pt-4 border-t">
           <h3 className="font-semibold text-gray-800">{social?.SearchSmoking?.Header || "Open to meeting..."}</h3>
+          {formState.smokingDealBreaker && (
+            <p className="text-xs text-muted-foreground italic">Only matching your selection</p>
+          )}
           {(social?.SearchSmoking?.Option || []).map((opt, idx) => {
             const val = String(idx + 1)
             const isSelected = formState.searchSmoking.includes(val)
+            const isLocked = formState.smokingDealBreaker
             return (
               <div
                 key={val}
-                className={`flex items-center space-x-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
+                className={`flex items-center space-x-3 p-3 rounded-xl border-2 transition-all ${
+                  isLocked ? "opacity-50 pointer-events-none" : "cursor-pointer"
+                } ${
                   isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
                 }`}
                 style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
-                onClick={() => toggleArrayValue("searchSmoking", val)}
+                onClick={() => !isLocked && toggleArrayValue("searchSmoking", val)}
               >
                 <Checkbox
                   id={`searchSmoking-${val}`}
                   checked={isSelected}
-                  onCheckedChange={() => toggleArrayValue("searchSmoking", val)}
+                  disabled={isLocked}
+                  onCheckedChange={() => !isLocked && toggleArrayValue("searchSmoking", val)}
                 />
-                <Label htmlFor={`searchSmoking-${val}`} className="cursor-pointer text-gray-900 flex-1">{opt.Desc}</Label>
+                <Label htmlFor={`searchSmoking-${val}`} className={`flex-1 ${isLocked ? "" : "cursor-pointer"} text-gray-900`}>{opt.Desc}</Label>
               </div>
             )
           })}
         </div>
         <div className="space-y-3 pt-4 border-t">
           <h3 className="font-semibold text-gray-800">{social?.MyDrinking?.Header || "When it comes to drinking..."}</h3>
-          <RadioGroup value={formState.myDrinking} onValueChange={(v) => updateForm("myDrinking", v)}>
+          <RadioGroup value={formState.myDrinking} onValueChange={(v) => {
+            updateForm("myDrinking", v)
+            if (formState.drinkingDealBreaker) {
+              updateForm("searchDrinking", [v])
+            }
+          }}>
             {(social?.MyDrinking?.Option || []).map((opt, idx) => {
               const val = String(idx + 1)
               const isSelected = formState.myDrinking === val
@@ -1492,7 +1541,12 @@ export default function Registration() {
                     isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
                   }`}
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
-                  onClick={() => updateForm("myDrinking", val)}
+                  onClick={() => {
+                    updateForm("myDrinking", val)
+                    if (formState.drinkingDealBreaker) {
+                      updateForm("searchDrinking", [val])
+                    }
+                  }}
                 >
                   <RadioGroupItem value={val} id={`myDrinking-${val}`} />
                   <Label htmlFor={`myDrinking-${val}`} className="cursor-pointer text-gray-900 flex-1">{opt.Desc}</Label>
@@ -1503,28 +1557,55 @@ export default function Registration() {
         </div>
         <div className="space-y-3 pt-4 border-t">
           <h3 className="font-semibold text-gray-800">{social?.SearchDrinking?.Header || "Open to meeting..."}</h3>
+          {formState.drinkingDealBreaker && (
+            <p className="text-xs text-muted-foreground italic">Only matching your selection</p>
+          )}
           {(social?.SearchDrinking?.Option || []).map((opt, idx) => {
             const val = String(idx + 1)
             const isSelected = formState.searchDrinking.includes(val)
+            const isLocked = formState.drinkingDealBreaker
             return (
               <div
                 key={val}
-                className={`flex items-center space-x-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
+                className={`flex items-center space-x-3 p-3 rounded-xl border-2 transition-all ${
+                  isLocked ? "opacity-50 pointer-events-none" : "cursor-pointer"
+                } ${
                   isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
                 }`}
                 style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
-                onClick={() => toggleArrayValue("searchDrinking", val)}
+                onClick={() => !isLocked && toggleArrayValue("searchDrinking", val)}
               >
                 <Checkbox
                   id={`searchDrinking-${val}`}
                   checked={isSelected}
-                  onCheckedChange={() => toggleArrayValue("searchDrinking", val)}
+                  disabled={isLocked}
+                  onCheckedChange={() => !isLocked && toggleArrayValue("searchDrinking", val)}
                 />
-                <Label htmlFor={`searchDrinking-${val}`} className="cursor-pointer text-gray-900 flex-1">{opt.Desc}</Label>
+                <Label htmlFor={`searchDrinking-${val}`} className={`flex-1 ${isLocked ? "" : "cursor-pointer"} text-gray-900`}>{opt.Desc}</Label>
               </div>
             )
           })}
         </div>
+        {social?.MyDrinking?.IsDealBreaker && (
+          <div
+            className="flex items-center justify-between p-3 rounded-xl border-2 mt-3 transition-all"
+            style={formState.drinkingDealBreaker ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
+          >
+            <Label htmlFor="drinkingDealBreaker" className="cursor-pointer text-sm font-medium text-foreground">
+              This is a deal-breaker for me
+            </Label>
+            <Switch
+              id="drinkingDealBreaker"
+              checked={formState.drinkingDealBreaker}
+              onCheckedChange={(v) => {
+                updateForm("drinkingDealBreaker", v)
+                if (v && formState.myDrinking) {
+                  updateForm("searchDrinking", [formState.myDrinking])
+                }
+              }}
+            />
+          </div>
+        )}
       </div>
     )
   }
@@ -1622,9 +1703,9 @@ export default function Registration() {
           onChange={(e) => updateForm("introText", e.target.value)}
           placeholder="Tell potential matches about yourself..."
           className="min-h-[150px] rounded-xl"
-          maxLength={500}
+          maxLength={300}
         />
-        <p className="text-xs text-gray-500 text-right">{formState.introText.length}/500 characters</p>
+        <p className="text-xs text-gray-500 text-right">{formState.introText.length}/300 characters</p>
       </div>
     )
   }
@@ -1955,9 +2036,9 @@ export default function Registration() {
 
   // ===================== MAIN RENDER =====================
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      {/* Sticky Header - Glass Effect */}
-      <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-md shadow-sm">
+    <div className="h-dvh bg-gray-50 flex flex-col overflow-hidden">
+      {/* Fixed Header - Glass Effect */}
+      <div className="flex-shrink-0 z-50 bg-white/80 backdrop-blur-md shadow-sm">
         <div className="max-w-2xl mx-auto px-4 pt-4 pb-3">
           {/* Step Counter & Progress */}
           <div className="flex justify-between items-center mb-3">
@@ -2017,7 +2098,7 @@ export default function Registration() {
       </div>
 
       {/* Main Content Area - Scrollable */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto">
         <div className="max-w-2xl mx-auto px-4 py-6">
           <Card className="shadow-lg border-0 bg-white rounded-2xl overflow-hidden">
             <CardContent className="p-6 sm:p-8">
@@ -2063,7 +2144,7 @@ export default function Registration() {
       </div>
 
       {/* Fixed Footer Navigation */}
-      <div className="bg-white border-t border-gray-100 sticky bottom-0 z-10">
+      <div className="flex-shrink-0 bg-white border-t border-gray-100 z-10">
         <div className="max-w-2xl mx-auto px-4 py-4 space-y-3">
           {/* Next/Continue button - hide on confirmation step */}
           {currentStep < steps.length - 1 && (
