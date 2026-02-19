@@ -39,8 +39,8 @@ class FrontendController extends Controller
         // Pre-fetch member photos so they're available immediately (no loading spinner)
         $initialPhotos = [];
         
-        $token = $request->cookie('atoken') ?? $_COOKIE['atoken'] ?? null;
-        $mbrId = $request->cookie('aid') ?? $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         if ($token && $mbrId) {
             try {

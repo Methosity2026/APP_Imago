@@ -286,12 +286,12 @@ class ApiController extends Controller
 
         if ($mbrId > 0 && $mbrToken) {
             // Success! Set auth cookies to auto-login the user
-            $expiryTime = time() + (60*60*24*365);
-            setcookie("atoken", $mbrToken, $expiryTime, "/");
-            setcookie("aid", $mbrId, $expiryTime, "/");
-            setcookie("aalias", $validated['alias'], $expiryTime, "/");
+            $cookieOptions = $this->secureCookieOptions();
+            setcookie("atoken", $mbrToken, $cookieOptions);
+            setcookie("aid", (string)$mbrId, $cookieOptions);
+            setcookie("aalias", $validated['alias'], $cookieOptions);
             // New user must complete questionnaire → status 1
-            setcookie("astatus", "1", $expiryTime, "/");
+            setcookie("astatus", "1", $cookieOptions);
 
             return response()->json([
                 'success' => true,
@@ -328,14 +328,12 @@ class ApiController extends Controller
         $mbrStatus = $data['MBR_Status'] ?? -1;
 
         if(!empty($data) && in_array($mbrStatus, $validStatuses) && !empty($data['MBR_TOKEN'])){
-            $expiryTime = time() + (60*60*24*365);
-            // IMPORTANT: set path=/ so cookies are sent to /chatrooms, /matches, etc (not just /api/*)
-            setcookie("atoken", $data['MBR_TOKEN'], $expiryTime, "/");
-            setcookie("aid", $data['MBR_ID'], $expiryTime, "/");
+            $cookieOptions = $this->secureCookieOptions();
+            setcookie("atoken", $data['MBR_TOKEN'], $cookieOptions);
+            setcookie("aid", (string)$data['MBR_ID'], $cookieOptions);
             // Store MBR_Status for middleware routing based on user state
-            setcookie("astatus", (string)$mbrStatus, $expiryTime, "/");
+            setcookie("astatus", (string)$mbrStatus, $cookieOptions);
             // Store a best-effort alias for Chat_Request (Imago expects MBR_ALias).
-            // We derive it from the email prefix (e.g. AI_Liam@... -> AI_Liam) unless the API provides a value.
             $alias = null;
             if (!empty($data['MBR_ALias'])) {
                 $alias = $data['MBR_ALias'];
@@ -343,15 +341,14 @@ class ApiController extends Controller
                 $alias = explode('@', $email)[0];
             }
             if (!empty($alias)) {
-                setcookie("aalias", (string)$alias, $expiryTime, "/");
+                setcookie("aalias", (string)$alias, $cookieOptions);
             }
 
             // Store Preferences from login response (DisplayMode: 1=light, 2=dark)
             if (!empty($data['Preferences'])) {
-                setcookie("aprefs", json_encode($data['Preferences']), $expiryTime, "/");
-                // Also set display mode cookie for quick access (1=light, 2=dark)
+                setcookie("aprefs", json_encode($data['Preferences']), $cookieOptions);
                 $displayMode = $data['Preferences']['DisplayMode'] ?? 1;
-                setcookie("adisplaymode", (string)$displayMode, $expiryTime, "/");
+                setcookie("adisplaymode", (string)$displayMode, $cookieOptions);
             }
         }
 
@@ -362,8 +359,12 @@ class ApiController extends Controller
 
         $onlyFavorites = $request->get("onlyFavorites",0);
 
-        $token = $_COOKIE['atoken'];
-        $mbrId = $_COOKIE['aid'];
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
+
+        if (!$token || !$mbrId) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
 
         return CurlHelper::post("MemberMatches", [
             "MBR_ID" => $mbrId,
@@ -380,8 +381,8 @@ class ApiController extends Controller
      */
     public function toggleFavorite(Request $request)
     {
-        $token = $_COOKIE['atoken'] ?? null;
-        $mbrId = $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         if (!$token || !$mbrId) {
             return response()->json(['error' => 'Unauthorized'], 401);
@@ -409,8 +410,12 @@ class ApiController extends Controller
 
         $matchId = $request->get("matchId", 0);
 
-        $token = $_COOKIE['atoken'];
-        $mbrId = $_COOKIE['aid'];
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
+
+        if (!$token || !$mbrId) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
 
         return CurlHelper::post("Match_Profile", [
             "MBR_ID" => $mbrId,
@@ -427,8 +432,8 @@ class ApiController extends Controller
      */
     public function getNotifications(Request $request)
     {
-        $token = $request->cookie('mtoken') ?? $_COOKIE['atoken'] ?? null;
-        $mbrId = $request->cookie('mid') ?? $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         if (!$token || !$mbrId) {
             return response()->json(['error' => 'Unauthorized'], 401);
@@ -453,8 +458,8 @@ class ApiController extends Controller
      */
     public function getMemberMedia(Request $request)
     {
-        $token = $_COOKIE['atoken'] ?? null;
-        $mbrId = $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         if (!$token || !$mbrId) {
             return response()->json(['error' => 'Unauthorized'], 401);
@@ -505,8 +510,8 @@ class ApiController extends Controller
      */
     public function getMemberQuestionnaire(Request $request)
     {
-        $token = $_COOKIE['atoken'] ?? null;
-        $mbrId = $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         if (!$token || !$mbrId) {
             return response()->json(['error' => 'Unauthorized'], 401);
@@ -530,8 +535,8 @@ class ApiController extends Controller
      */
     public function updateMemberQuestionnaire(Request $request)
     {
-        $token = $_COOKIE['atoken'] ?? null;
-        $mbrId = $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         if (!$token || !$mbrId) {
             return response()->json(['error' => 'Unauthorized'], 401);
@@ -559,8 +564,7 @@ class ApiController extends Controller
 
         // If questionnaire is complete, update the status cookie
         if (!empty($decoded['CurrentStatus'])) {
-            $expiryTime = time() + (60*60*24*365);
-            setcookie("astatus", (string)$decoded['CurrentStatus'], $expiryTime, "/");
+            setcookie("astatus", (string)$decoded['CurrentStatus'], $this->secureCookieOptions());
         }
 
         return response()->json($decoded ?? ['raw' => $raw]);
@@ -574,8 +578,8 @@ class ApiController extends Controller
      */
     public function getChatList(Request $request)
     {
-        $token = $_COOKIE['atoken'] ?? null;
-        $mbrId = $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         if (!$token || !$mbrId) {
             return response()->json(['error' => 'Unauthorized'], 401);
@@ -601,15 +605,15 @@ class ApiController extends Controller
             'invitation_text' => 'nullable|string',
         ]);
 
-        $token = $_COOKIE['atoken'] ?? null;
-        $mbrId = $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         if (!$token || !$mbrId) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
         // Get current user's alias from session/cookie if available, fallback to ID
-        $mbrAlias = $_COOKIE['aalias'] ?? "User_{$mbrId}";
+        $mbrAlias = $request->cookie('aalias') ?? "User_{$mbrId}";
 
         $payload = [
             "MBR_ID" => (int)$mbrId,
@@ -645,8 +649,8 @@ class ApiController extends Controller
             'room_name' => 'required|string',
         ]);
 
-        $token = $_COOKIE['atoken'] ?? null;
-        $mbrId = $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         if (!$token || !$mbrId) {
             return response()->json(['error' => 'Unauthorized'], 401);
@@ -671,8 +675,8 @@ class ApiController extends Controller
             'room_name' => 'required|string',
         ]);
 
-        $token = $_COOKIE['atoken'] ?? null;
-        $mbrId = $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         if (!$token || !$mbrId) {
             return response()->json(['error' => 'Unauthorized'], 401);
@@ -698,8 +702,8 @@ class ApiController extends Controller
             'room_name' => 'required|string',
         ]);
 
-        $token = $_COOKIE['atoken'] ?? null;
-        $mbrId = $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         if (!$token || !$mbrId) {
             return response()->json(['error' => 'Unauthorized'], 401);
@@ -727,8 +731,8 @@ class ApiController extends Controller
      */
     public function validateTwoWay(Request $request)
     {
-        $token = $_COOKIE['atoken'] ?? null;
-        $mbrId = $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         $payload = [
             "MBR_ID" => $mbrId ? (int)$mbrId : 0,
@@ -757,8 +761,8 @@ class ApiController extends Controller
      */
     public function updatePassword(Request $request)
     {
-        $token = $_COOKIE['atoken'] ?? null;
-        $mbrId = $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         if (!$token || !$mbrId) {
             return response()->json(['error' => 'Unauthorized'], 401);
@@ -789,8 +793,8 @@ class ApiController extends Controller
      */
     public function updateMember(Request $request)
     {
-        $token = $_COOKIE['atoken'] ?? null;
-        $mbrId = $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         if (!$token || !$mbrId) {
             return response()->json(['error' => 'Unauthorized'], 401);
@@ -845,8 +849,8 @@ class ApiController extends Controller
      */
     public function updateIntro(Request $request)
     {
-        $token = $_COOKIE['atoken'] ?? null;
-        $mbrId = $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         if (!$token || !$mbrId) {
             return response()->json(['error' => 'Unauthorized'], 401);
@@ -886,8 +890,8 @@ class ApiController extends Controller
             'password' => 'required|string',
         ]);
 
-        $token = $_COOKIE['atoken'] ?? null;
-        $mbrId = $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         if (!$token || !$mbrId) {
             return response()->json(['error' => 'Unauthorized'], 401);
@@ -911,8 +915,8 @@ class ApiController extends Controller
      */
     public function updatePreferences(Request $request)
     {
-        $token = $_COOKIE['atoken'] ?? null;
-        $mbrId = $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         if (!$token || !$mbrId) {
             return response()->json(['error' => 'Unauthorized'], 401);
@@ -940,7 +944,7 @@ class ApiController extends Controller
         Log::info('UpdatePreferences payload:', $payload);
 
         // Read existing preferences from cookie, merge with updates
-        $existing = json_decode($_COOKIE['aprefs'] ?? '{}', true) ?: [];
+        $existing = json_decode($request->cookie('aprefs') ?? '{}', true) ?: [];
         $prefsObject = [
             "App" => [
                 "DisplayMode" => $payload['DisplayMode'] ?? ($existing['App']['DisplayMode'] ?? 1),
@@ -968,8 +972,7 @@ class ApiController extends Controller
 
         // Update the display mode cookie if it was changed
         if ($request->has('DisplayMode')) {
-            $expiryTime = time() + (60*60*24*365);
-            setcookie("adisplaymode", (string)$request->DisplayMode, $expiryTime, "/");
+            setcookie("adisplaymode", (string)$request->DisplayMode, $this->secureCookieOptions());
         }
 
         return response()->json($decoded ?? ['raw' => $raw]);
@@ -981,15 +984,15 @@ class ApiController extends Controller
      */
     public function getPreferences(Request $request)
     {
-        $token = $_COOKIE['atoken'] ?? null;
-        $mbrId = $_COOKIE['aid'] ?? null;
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
 
         if (!$token || !$mbrId) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
         // Try to get from cookie first (set during login)
-        $prefsFromCookie = $_COOKIE['aprefs'] ?? null;
+        $prefsFromCookie = $request->cookie('aprefs');
         if ($prefsFromCookie) {
             $decoded = json_decode($prefsFromCookie, true);
             if ($decoded) {
@@ -1001,6 +1004,31 @@ class ApiController extends Controller
         return response()->json([
             'DisplayMode' => 1, // Default to light mode
         ]);
+    }
+
+    // ========== HELPERS ==========
+
+    /**
+     * Secure cookie options with Secure + SameSite flags.
+     *
+     * httponly is FALSE because the React frontend reads these cookies
+     * via document.cookie (matches.tsx, chat-room.tsx, questions.tsx, etc.)
+     * to send MBR_ID/MBR_TOKEN in API request bodies.
+     *
+     * TODO: Refactor frontend to get auth data from Inertia props instead
+     * of document.cookie, then enable httponly: true for full XSS protection.
+     *
+     * Current protection: Secure (HTTPS-only in prod) + SameSite=Lax (CSRF)
+     */
+    private function secureCookieOptions(): array
+    {
+        return [
+            'expires'  => time() + (60 * 60 * 24 * 30),
+            'path'     => '/',
+            'secure'   => app()->environment('production'),
+            'httponly'  => false,
+            'samesite' => 'Lax',
+        ];
     }
 
 }

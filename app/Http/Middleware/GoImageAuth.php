@@ -21,13 +21,16 @@ class GoImageAuth
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // Check if user is authenticated
-        if(empty($_COOKIE['atoken']) || empty($_COOKIE['aid'])){
+        // Check if user is authenticated via Laravel's cookie API
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
+
+        if (empty($token) || empty($mbrId)) {
             return redirect("/");
         }
 
         // Get MBR_Status from cookie (default to 2 for backwards compatibility)
-        $status = isset($_COOKIE['astatus']) ? (int)$_COOKIE['astatus'] : 2;
+        $status = (int)($request->cookie('astatus') ?? 2);
         $path = $request->path();
 
         // Status-based routing
