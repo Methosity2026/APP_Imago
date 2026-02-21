@@ -977,7 +977,11 @@ class ApiController extends Controller
 
         // Update the display mode cookie if it was changed
         if ($request->has('DisplayMode')) {
-            setcookie("adisplaymode", (string)$request->DisplayMode, $this->secureCookieOptions());
+            $displayMode = (int)$request->DisplayMode;
+            setcookie("adisplaymode", (string)$displayMode, $this->secureCookieOptions());
+            // Also set appearance cookie so HandleAppearance middleware reads it correctly
+            $appearance = $displayMode === 2 ? 'dark' : 'light';
+            setcookie("appearance", $appearance, $this->secureCookieOptions());
         }
 
         return response()->json($decoded ?? ['raw' => $raw]);

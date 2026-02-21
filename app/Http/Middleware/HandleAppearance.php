@@ -16,7 +16,16 @@ class HandleAppearance
      */
     public function handle(Request $request, Closure $next): Response
     {
-        View::share('appearance', $request->cookie('appearance') ?? 'system');
+        // Check appearance cookie (client-set via React)
+        $appearance = $request->cookie('appearance');
+
+        // If not set, fall back to adisplaymode cookie (server-set during login)
+        // DisplayMode: 1 = Light, 2 = Dark
+        if (!$appearance && $request->cookie('adisplaymode')) {
+            $appearance = $request->cookie('adisplaymode') === '2' ? 'dark' : 'light';
+        }
+
+        View::share('appearance', $appearance ?? 'system');
 
         return $next($request);
     }
