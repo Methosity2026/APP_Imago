@@ -77,6 +77,10 @@ Route::prefix("/api")->group(function () {
     Route::post('/account-unlock', [ApiController::class, "accountUnlock"]);
     Route::get('/preferences', [ApiController::class, "getPreferences"]);
     Route::put('/preferences', [ApiController::class, "updatePreferences"]);
+
+    // Notification Options API (Phase 4.3 + 4.4)
+    Route::get('/notice-options', [ApiController::class, "getNoticeOptions"]);
+    Route::put('/notice-options', [ApiController::class, "updateNoticeOptions"]);
 });
 
 require __DIR__.'/settings.php';

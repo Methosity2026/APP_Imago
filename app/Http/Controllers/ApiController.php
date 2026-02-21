@@ -1011,6 +1011,74 @@ class ApiController extends Controller
         ]);
     }
 
+    // ========== NOTIFICATION OPTIONS API ==========
+
+    /**
+     * NoticeOptions - Get notification delivery preferences for the member
+     * Imago: GET https://imago.pcscloud.net/NoticeOptions
+     *
+     * Returns the member's current notification settings, indicating which
+     * event types trigger which delivery channels (email, push, SMS, etc.).
+     */
+    public function getNoticeOptions(Request $request)
+    {
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
+
+        if (!$token || !$mbrId) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $raw = CurlHelper::get("NoticeOptions", [
+            "MBR_ID" => (int)$mbrId,
+            "MBR_TOKEN" => $token,
+        ]);
+
+        $decoded = json_decode($raw, true);
+        Log::info('NoticeOptions response:', $decoded ?? ['raw' => $raw]);
+
+        return response()->json($decoded ?? ['raw' => $raw]);
+    }
+
+    /**
+     * UpdateNotices - Update notification delivery preferences for the member
+     * Imago: PUT https://imago.pcscloud.net/UpdateNotices
+     *
+     * Accepts any notice preference fields from the request body alongside
+     * the member's auth credentials.
+     * Returns: { Status: true/false }
+     */
+    public function updateNoticeOptions(Request $request)
+    {
+        $token = $request->cookie('atoken');
+        $mbrId = $request->cookie('aid');
+
+        if (!$token || !$mbrId) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        // Build payload: start with auth, then merge all notice fields from request body
+        $payload = [
+            "MBR_ID" => (int)$mbrId,
+            "MBR_TOKEN" => $token,
+        ];
+
+        // Merge any notice preference fields sent by the frontend
+        $noticeFields = $request->except(['_token', '_method']);
+        foreach ($noticeFields as $key => $value) {
+            $payload[$key] = $value;
+        }
+
+        Log::info('UpdateNotices payload:', $payload);
+
+        $raw = CurlHelper::put("UpdateNotices", $payload);
+        $decoded = json_decode($raw, true);
+
+        Log::info('UpdateNotices response:', $decoded ?? ['raw' => $raw]);
+
+        return response()->json($decoded ?? ['raw' => $raw]);
+    }
+
     // ========== HELPERS ==========
 
     /**
