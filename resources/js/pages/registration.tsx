@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react"
+import React, { useEffect, useState, useMemo, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -272,6 +272,7 @@ const initialFormState: FormState = {
 
 // ===================== MAIN COMPONENT =====================
 export default function Registration() {
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
   const [currentStep, setCurrentStep] = useState(0)
   const [completedSteps, setCompletedSteps] = useState<number[]>([])
   const [formState, setFormState] = useState<FormState>(initialFormState)
@@ -645,6 +646,7 @@ export default function Registration() {
   }, [currentStep, formState, aliasStatus, emailStatus])
 
   const nextStep = () => {
+    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
     const validation = validateStep(currentStep)
 
     // Block navigation if step is not complete
@@ -666,6 +668,7 @@ export default function Registration() {
   }
 
   const prevStep = () => {
+    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
     setValidationErrors([])
     if (currentStep > 0) {
       setCurrentStep(currentStep - 1)
@@ -924,10 +927,10 @@ export default function Registration() {
                 }
               }}
             >
-              <SelectTrigger className="mt-1 h-11">
+              <SelectTrigger className="mt-1 h-11 bg-white text-gray-900 border-gray-200">
                 <SelectValue placeholder="Select country" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="bg-white">
                 {COUNTRIES.map((country) => (
                   <SelectItem key={country.code} value={country.name}>
                     {country.name}
@@ -944,10 +947,10 @@ export default function Registration() {
                 value={formState.province}
                 onValueChange={(value) => updateForm("province", value)}
               >
-                <SelectTrigger className="mt-1 h-11">
+                <SelectTrigger className="mt-1 h-11 bg-white text-gray-900 border-gray-200">
                   <SelectValue placeholder="Select province" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-white">
                   {CANADIAN_PROVINCES.map((prov) => (
                     <SelectItem key={prov.code} value={prov.code}>
                       {prov.name}
@@ -1065,7 +1068,7 @@ export default function Registration() {
                 style={formState.mySex === opt.key ? { borderColor: stepColor, backgroundColor: `${stepColor}20` } : {}}
                 onClick={() => updateForm("mySex", opt.key)}
               >
-                <RadioGroupItem value={opt.key} id={`mySex-${opt.key}`} />
+                <RadioGroupItem value={opt.key} id={`mySex-${opt.key}`} className="border-gray-500 text-gray-800" />
                 <Label htmlFor={`mySex-${opt.key}`} className="cursor-pointer flex-1 text-sm sm:text-base text-gray-900">{opt.label}</Label>
               </div>
             ))}
@@ -1121,10 +1124,10 @@ export default function Registration() {
               value={formState.birthYear}
               onValueChange={(value) => updateForm("birthYear", value)}
             >
-              <SelectTrigger className="w-32 h-10">
+              <SelectTrigger className="w-32 h-10 bg-white text-gray-900 border-gray-200">
                 <SelectValue placeholder="Year..." />
               </SelectTrigger>
-              <SelectContent className="max-h-64">
+              <SelectContent className="max-h-64 bg-white">
                 {birthYears.map((year) => (
                   <SelectItem key={year} value={year}>
                     {year}
@@ -1311,7 +1314,7 @@ export default function Registration() {
                     style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
                     onClick={() => updateForm("myWeight", val)}
                   >
-                    <RadioGroupItem value={val} id={`myWeight-${val}`} />
+                    <RadioGroupItem value={val} id={`myWeight-${val}`} className="border-gray-500 text-gray-800" />
                     <Label htmlFor={`myWeight-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
                   </div>
                 )
@@ -1361,7 +1364,7 @@ export default function Registration() {
                     style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
                     onClick={() => updateForm("myHeight", val)}
                   >
-                    <RadioGroupItem value={val} id={`myHeight-${val}`} />
+                    <RadioGroupItem value={val} id={`myHeight-${val}`} className="border-gray-500 text-gray-800" />
                     <Label htmlFor={`myHeight-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
                   </div>
                 )
@@ -1461,7 +1464,7 @@ export default function Registration() {
                     }
                   }}
                 >
-                  <RadioGroupItem value={val} id={`mySmoking-${val}`} />
+                  <RadioGroupItem value={val} id={`mySmoking-${val}`} className="border-gray-500 text-gray-800" />
                   <Label htmlFor={`mySmoking-${val}`} className="cursor-pointer text-gray-900 flex-1">{opt.Desc}</Label>
                 </div>
               )
@@ -1472,7 +1475,7 @@ export default function Registration() {
               className="flex items-center justify-between p-3 rounded-xl border-2 border-gray-200 bg-white mt-3 transition-all"
               style={formState.smokingDealBreaker ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
             >
-              <Label htmlFor="smokingDealBreaker" className="cursor-pointer text-sm font-medium text-foreground">
+              <Label htmlFor="smokingDealBreaker" className="cursor-pointer text-sm font-medium text-gray-800">
                 This is a deal-breaker for me
               </Label>
               <Switch
@@ -1544,7 +1547,7 @@ export default function Registration() {
                     }
                   }}
                 >
-                  <RadioGroupItem value={val} id={`myDrinking-${val}`} />
+                  <RadioGroupItem value={val} id={`myDrinking-${val}`} className="border-gray-500 text-gray-800" />
                   <Label htmlFor={`myDrinking-${val}`} className="cursor-pointer text-gray-900 flex-1">{opt.Desc}</Label>
                 </div>
               )
@@ -1556,7 +1559,7 @@ export default function Registration() {
             className="flex items-center justify-between p-3 rounded-xl border-2 border-gray-200 bg-white mt-3 transition-all"
             style={formState.drinkingDealBreaker ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
           >
-            <Label htmlFor="drinkingDealBreaker" className="cursor-pointer text-sm font-medium text-foreground">
+            <Label htmlFor="drinkingDealBreaker" className="cursor-pointer text-sm font-medium text-gray-800">
               This is a deal-breaker for me
             </Label>
             <Switch
@@ -1628,7 +1631,7 @@ export default function Registration() {
                     style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
                     onClick={() => updateForm("myWorkType", val)}
                   >
-                    <RadioGroupItem value={val} id={`myWorkType-${val}`} />
+                    <RadioGroupItem value={val} id={`myWorkType-${val}`} className="border-gray-500 text-gray-800" />
                     <Label htmlFor={`myWorkType-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
                   </div>
                 )
@@ -1651,7 +1654,7 @@ export default function Registration() {
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
                   onClick={() => updateForm("myWorkShift", val)}
                 >
-                  <RadioGroupItem value={val} id={`myWorkShift-${val}`} />
+                  <RadioGroupItem value={val} id={`myWorkShift-${val}`} className="border-gray-500 text-gray-800" />
                   <Label htmlFor={`myWorkShift-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
                 </div>
               )
@@ -2126,7 +2129,7 @@ export default function Registration() {
       </div>
 
       {/* Main Content Area - Scrollable */}
-      <div className="flex-1 min-h-0 overflow-y-auto">
+      <div ref={scrollContainerRef} className="flex-1 min-h-0 overflow-y-auto">
         <div className="max-w-2xl mx-auto px-4 py-6">
           <Card className="shadow-lg border-0 bg-white rounded-2xl overflow-hidden">
             <CardContent className="p-6 sm:p-8">
