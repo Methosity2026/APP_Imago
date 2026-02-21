@@ -930,7 +930,7 @@ export default function Registration() {
               <SelectTrigger className="mt-1 h-11 bg-white text-gray-900 border-gray-200">
                 <SelectValue placeholder="Select country" />
               </SelectTrigger>
-              <SelectContent className="bg-white">
+              <SelectContent className="bg-white [&_[role=option]]:text-gray-900 [&_[role=option][data-highlighted]]:bg-gray-100 [&_[role=option][data-highlighted]]:text-gray-900">
                 {COUNTRIES.map((country) => (
                   <SelectItem key={country.code} value={country.name}>
                     {country.name}
@@ -950,7 +950,7 @@ export default function Registration() {
                 <SelectTrigger className="mt-1 h-11 bg-white text-gray-900 border-gray-200">
                   <SelectValue placeholder="Select province" />
                 </SelectTrigger>
-                <SelectContent className="bg-white">
+                <SelectContent className="bg-white [&_[role=option]]:text-gray-900 [&_[role=option][data-highlighted]]:bg-gray-100 [&_[role=option][data-highlighted]]:text-gray-900">
                   {CANADIAN_PROVINCES.map((prov) => (
                     <SelectItem key={prov.code} value={prov.code}>
                       {prov.name}
@@ -1127,7 +1127,7 @@ export default function Registration() {
               <SelectTrigger className="w-32 h-10 bg-white text-gray-900 border-gray-200">
                 <SelectValue placeholder="Year..." />
               </SelectTrigger>
-              <SelectContent className="max-h-64 bg-white">
+              <SelectContent className="max-h-64 bg-white [&_[role=option]]:text-gray-900 [&_[role=option][data-highlighted]]:bg-gray-100 [&_[role=option][data-highlighted]]:text-gray-900">
                 {birthYears.map((year) => (
                   <SelectItem key={year} value={year}>
                     {year}
