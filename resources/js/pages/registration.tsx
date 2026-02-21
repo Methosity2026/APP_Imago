@@ -789,7 +789,7 @@ export default function Registration() {
       if (status === "idle") return null
       
       const config = {
-        checking: { icon: <Loader2 className="w-4 h-4 animate-spin" />, color: "text-gray-500", text: messages.checking },
+        checking: { icon: <Loader2 className="w-4 h-4 animate-spin" />, color: "text-muted-foreground", text: messages.checking },
         available: { icon: <Check className="w-4 h-4" />, color: "text-green-600", text: messages.available },
         taken: { icon: <span className="text-sm">✕</span>, color: "text-red-600", text: messages.taken },
         invalid: { icon: <span className="text-sm">⚠</span>, color: "text-amber-600", text: messages.invalid },
@@ -809,7 +809,7 @@ export default function Registration() {
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <div className="col-span-2">
-            <Label className="text-sm font-medium text-gray-700">{labels?.Alias || "Your Alias"}</Label>
+            <Label className="text-sm font-medium text-muted-foreground">{labels?.Alias || "Your Alias"}</Label>
             <Input
               value={formState.alias}
               onChange={(e) => updateForm("alias", e.target.value)}
@@ -830,7 +830,7 @@ export default function Registration() {
             />
           </div>
           <div className="col-span-2">
-            <Label className="text-sm font-medium text-gray-700">{labels?.Courriel || "Email"}</Label>
+            <Label className="text-sm font-medium text-muted-foreground">{labels?.Courriel || "Email"}</Label>
             <Input
               type="email"
               value={formState.email}
@@ -852,7 +852,7 @@ export default function Registration() {
             />
           </div>
           <div className="col-span-2">
-            <Label className="text-sm font-medium text-gray-700">{labels?.PWD || "Password"}</Label>
+            <Label className="text-sm font-medium text-muted-foreground">{labels?.PWD || "Password"}</Label>
             <Input
               type="password"
               value={formState.password}
@@ -865,19 +865,19 @@ export default function Registration() {
             {/* Password Requirements Feedback - only show when focused or has content */}
             {(passwordFocused || formState.password.length > 0) && (
               <div className="mt-2 space-y-1 text-xs">
-                <div className={`flex items-center gap-2 ${formState.password.length >= 8 ? 'text-green-600' : 'text-gray-400'}`}>
+                <div className={`flex items-center gap-2 ${formState.password.length >= 8 ? 'text-green-600' : 'text-muted-foreground'}`}>
                   {formState.password.length >= 8 ? <Check className="w-3 h-3" /> : <span className="w-3 h-3 rounded-full border border-current inline-block" />}
                   <span>At least 8 characters</span>
                 </div>
-                <div className={`flex items-center gap-2 ${/[A-Z]/.test(formState.password) ? 'text-green-600' : 'text-gray-400'}`}>
+                <div className={`flex items-center gap-2 ${/[A-Z]/.test(formState.password) ? 'text-green-600' : 'text-muted-foreground'}`}>
                   {/[A-Z]/.test(formState.password) ? <Check className="w-3 h-3" /> : <span className="w-3 h-3 rounded-full border border-current inline-block" />}
                   <span>One uppercase letter</span>
                 </div>
-                <div className={`flex items-center gap-2 ${/[a-z]/.test(formState.password) ? 'text-green-600' : 'text-gray-400'}`}>
+                <div className={`flex items-center gap-2 ${/[a-z]/.test(formState.password) ? 'text-green-600' : 'text-muted-foreground'}`}>
                   {/[a-z]/.test(formState.password) ? <Check className="w-3 h-3" /> : <span className="w-3 h-3 rounded-full border border-current inline-block" />}
                   <span>One lowercase letter</span>
                 </div>
-                <div className={`flex items-center gap-2 ${/[0-9]/.test(formState.password) ? 'text-green-600' : 'text-gray-400'}`}>
+                <div className={`flex items-center gap-2 ${/[0-9]/.test(formState.password) ? 'text-green-600' : 'text-muted-foreground'}`}>
                   {/[0-9]/.test(formState.password) ? <Check className="w-3 h-3" /> : <span className="w-3 h-3 rounded-full border border-current inline-block" />}
                   <span>One number</span>
                 </div>
@@ -885,7 +885,7 @@ export default function Registration() {
             )}
           </div>
           <div>
-            <Label className="text-sm font-medium text-gray-700">{labels?.FirstName || "First name"}</Label>
+            <Label className="text-sm font-medium text-muted-foreground">{labels?.FirstName || "First name"}</Label>
             <Input
               value={formState.firstName}
               onChange={(e) => updateForm("firstName", e.target.value)}
@@ -893,7 +893,7 @@ export default function Registration() {
             />
           </div>
           <div>
-            <Label className="text-sm font-medium text-gray-700">{labels?.Name || "Name"}</Label>
+            <Label className="text-sm font-medium text-muted-foreground">{labels?.Name || "Name"}</Label>
             <Input
               value={formState.name}
               onChange={(e) => updateForm("name", e.target.value)}
@@ -902,7 +902,7 @@ export default function Registration() {
           </div>
           {/* City */}
           <div className="col-span-2">
-            <Label className="text-sm font-medium text-gray-700">{labels?.City || "City"}</Label>
+            <Label className="text-sm font-medium text-muted-foreground">{labels?.City || "City"}</Label>
             <Input
               value={formState.city}
               onChange={(e) => updateForm("city", e.target.value)}
@@ -912,7 +912,7 @@ export default function Registration() {
           </div>
           {/* Country */}
           <div>
-            <Label className="text-sm font-medium text-gray-700">Country</Label>
+            <Label className="text-sm font-medium text-muted-foreground">Country</Label>
             <Select
               value={formState.country}
               onValueChange={(value) => {
@@ -939,7 +939,7 @@ export default function Registration() {
           {/* Province (Only show for Canada) */}
           {formState.country === "Canada" ? (
             <div>
-              <Label className="text-sm font-medium text-gray-700">Province</Label>
+              <Label className="text-sm font-medium text-muted-foreground">Province</Label>
               <Select
                 value={formState.province}
                 onValueChange={(value) => updateForm("province", value)}
@@ -958,18 +958,18 @@ export default function Registration() {
             </div>
           ) : (
             <div>
-              <Label className="text-sm font-medium text-gray-700">State / Region</Label>
+              <Label className="text-sm font-medium text-muted-foreground">State / Region</Label>
               <Input
                 value={formState.province}
                 onChange={(e) => updateForm("province", e.target.value)}
                 placeholder="Enter state or region"
-                className="mt-1 h-11 rounded-xl border-gray-300 text-gray-800 focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+                className="mt-1 h-11 rounded-xl border-gray-300 text-foreground focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
               />
             </div>
           )}
           {/* Postal Code */}
           <div>
-            <Label className="text-sm font-medium text-gray-700">Postal code</Label>
+            <Label className="text-sm font-medium text-muted-foreground">Postal code</Label>
             <Input
               value={formState.postalCode}
               onChange={(e) => updateForm("postalCode", e.target.value.toUpperCase())}
@@ -979,7 +979,7 @@ export default function Registration() {
           </div>
           {/* Phone */}
           <div>
-            <Label className="text-sm font-medium text-gray-700">Phone (optional)</Label>
+            <Label className="text-sm font-medium text-muted-foreground">Phone (optional)</Label>
             <Input
               value={formState.mobile}
               onChange={(e) => updateForm("mobile", e.target.value)}
@@ -997,16 +997,17 @@ export default function Registration() {
     const ranges = geo?.Range || []
     const rangeValues = ranges.map((r) => r.Range)
     const unit = ranges[0]?.Range_Measure || "km"
+    const stepColor = steps[currentStep]?.color || "#6C5CE7"
 
     return (
       <div className="space-y-8">
         <div className="text-center">
-          <p className="text-gray-500 text-sm mb-2">{geo?.Range_Header || "Selected search radius:"}</p>
-          <p className="text-5xl sm:text-6xl font-bold text-gray-900">
+          <p className="text-muted-foreground text-sm mb-2">{geo?.Range_Header || "Selected search radius:"}</p>
+          <p className="text-5xl sm:text-6xl font-bold text-foreground">
             {formState.searchRadius} <span className="text-3xl sm:text-4xl">{unit}</span>
           </p>
         </div>
-        <div className="px-2">
+        <div className="px-2" style={{ '--slider-color': stepColor } as React.CSSProperties}>
           <Slider
             value={[formState.searchRadius]}
             min={rangeValues[0] || 25}
@@ -1021,7 +1022,7 @@ export default function Registration() {
                 key={val}
                 onClick={() => updateForm("searchRadius", val)}
                 className={`text-sm transition-colors ${
-                  formState.searchRadius === val ? "font-semibold" : "text-gray-400 hover:text-gray-600"
+                  formState.searchRadius === val ? "font-semibold" : "text-muted-foreground hover:text-muted-foreground"
                 }`}
                 style={formState.searchRadius === val ? { color: steps[currentStep]?.color } : {}}
               >
@@ -1053,30 +1054,30 @@ export default function Registration() {
     return (
       <div className="space-y-6">
         <div className="space-y-3">
-          <h3 className="font-semibold text-gray-800 text-sm">{sexLabels.HeaderText}</h3>
+          <h3 className="font-semibold text-foreground text-sm">{sexLabels.HeaderText}</h3>
           <RadioGroup value={formState.mySex} onValueChange={(v) => updateForm("mySex", v)}>
             {mySexOptions.map((opt) => (
               <div
                 key={opt.key}
                 className={`flex items-center space-x-3 p-3 sm:p-4 rounded-xl border-2 transition-all cursor-pointer ${
-                  formState.mySex === opt.key ? "" : "border-gray-100 hover:border-gray-200"
+                  formState.mySex === opt.key ? "" : "border-border hover:border-border"
                 }`}
                 style={formState.mySex === opt.key ? { borderColor: stepColor, backgroundColor: `${stepColor}20` } : {}}
                 onClick={() => updateForm("mySex", opt.key)}
               >
                 <RadioGroupItem value={opt.key} id={`mySex-${opt.key}`} />
-                <Label htmlFor={`mySex-${opt.key}`} className="cursor-pointer flex-1 text-sm sm:text-base text-gray-900">{opt.label}</Label>
+                <Label htmlFor={`mySex-${opt.key}`} className="cursor-pointer flex-1 text-sm sm:text-base text-foreground">{opt.label}</Label>
               </div>
             ))}
           </RadioGroup>
         </div>
         <div className="space-y-3 pt-4 border-t">
-          <h3 className="font-semibold text-gray-800 text-sm">{sexLabels.SearchText}</h3>
+          <h3 className="font-semibold text-foreground text-sm">{sexLabels.SearchText}</h3>
           {searchSexOptions.map((opt) => (
             <div
               key={opt.key}
               className={`flex items-center space-x-3 p-3 sm:p-4 rounded-xl border-2 transition-all cursor-pointer ${
-                formState.searchSex.includes(opt.key) ? "" : "border-gray-100 hover:border-gray-200"
+                formState.searchSex.includes(opt.key) ? "" : "border-border hover:border-border"
               }`}
               style={formState.searchSex.includes(opt.key) ? { borderColor: stepColor, backgroundColor: `${stepColor}20` } : {}}
               onClick={() => toggleArrayValue("searchSex", opt.key)}
@@ -1086,7 +1087,7 @@ export default function Registration() {
                 checked={formState.searchSex.includes(opt.key)}
                 onCheckedChange={() => toggleArrayValue("searchSex", opt.key)}
               />
-              <Label htmlFor={`searchSex-${opt.key}`} className="cursor-pointer flex-1 text-sm sm:text-base text-gray-900">{opt.label}</Label>
+              <Label htmlFor={`searchSex-${opt.key}`} className="cursor-pointer flex-1 text-sm sm:text-base text-foreground">{opt.label}</Label>
             </div>
           ))}
         </div>
@@ -1133,11 +1134,11 @@ export default function Registration() {
             </Select>
           </div>
 
-          <Label className="font-semibold text-gray-800 text-sm text-center block">{age?.MyAge || "Year of birth?"}</Label>
+          <Label className="font-semibold text-foreground text-sm text-center block">{age?.MyAge || "Year of birth?"}</Label>
         </div>
         <div className="space-y-3 pt-4 border-t">
-          <h3 className="font-semibold text-gray-800 text-sm">{age?.SubHeader || "I would like to meet someone whose age is..."}</h3>
-          <p className="text-xs text-gray-500">Select one or more age ranges</p>
+          <h3 className="font-semibold text-foreground text-sm">{age?.SubHeader || "I would like to meet someone whose age is..."}</h3>
+          <p className="text-xs text-muted-foreground">Select one or more age ranges</p>
           <div className="space-y-2">
             {options.map((opt) => {
               const isSelected = formState.preferredAgeRanges.some(
@@ -1147,7 +1148,7 @@ export default function Registration() {
                 <div
                   key={opt.desc}
                   className={`flex items-center space-x-3 p-3 sm:p-4 rounded-xl border-2 transition-all cursor-pointer ${
-                    isSelected ? "" : "border-gray-100 hover:border-gray-200"
+                    isSelected ? "" : "border-border hover:border-border"
                   }`}
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}20` } : {}}
                   onClick={() => {
@@ -1167,7 +1168,7 @@ export default function Registration() {
                       updateForm("preferredAgeRanges", newRanges)
                     }}
                   />
-                  <Label htmlFor={`age-${opt.Min}-${opt.Max}`} className="cursor-pointer flex-1 text-sm sm:text-base text-gray-900">{opt.desc}</Label>
+                  <Label htmlFor={`age-${opt.Min}-${opt.Max}`} className="cursor-pointer flex-1 text-sm sm:text-base text-foreground">{opt.desc}</Label>
                 </div>
               )
             })}
@@ -1200,13 +1201,13 @@ export default function Registration() {
 
     return (
       <div className="space-y-6 pb-16 sm:pb-0">
-        <p className="text-gray-600 text-sm text-center">
+        <p className="text-muted-foreground text-sm text-center">
           {registrationData?.Communication?.LanguageCaption || "Select languages you speak"}
         </p>
 
         {/* Primary Languages - Prominent Tabs */}
         <div className="space-y-2">
-          <Label className="text-sm font-medium text-gray-700">Main Languages</Label>
+          <Label className="text-sm font-medium text-muted-foreground">Main Languages</Label>
           <div className="flex gap-2 flex-wrap justify-center">
             {primaryLanguages.map((lang) => {
               const isSelected = formState.languages.includes(lang.ISO_Code)
@@ -1218,7 +1219,7 @@ export default function Registration() {
                   className={`px-6 py-3 rounded-xl border-2 font-medium text-sm transition-all ${
                     isSelected
                       ? "text-white shadow-md scale-105"
-                      : "border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50"
+                      : "border-border text-muted-foreground hover:border-border hover:bg-muted/50"
                   }`}
                   style={isSelected ? {
                     borderColor: stepColor,
@@ -1241,7 +1242,7 @@ export default function Registration() {
             <CollapsibleTrigger asChild>
               <Button
                 variant="outline"
-                className="w-full justify-between h-12 rounded-xl border-2 border-gray-200 hover:border-gray-300"
+                className="w-full justify-between h-12 rounded-xl border-2 border-border hover:border-border"
               >
                 <span className="flex items-center gap-2">
                   <MessageCircle className="w-4 h-4" />
@@ -1251,14 +1252,14 @@ export default function Registration() {
               </Button>
             </CollapsibleTrigger>
             <CollapsibleContent className="mt-2">
-              <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto p-3 bg-white border-2 border-gray-200 rounded-xl">
+              <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto p-3 bg-white border-2 border-border rounded-xl">
                 {otherLanguages.map((lang) => {
                   const isSelected = formState.languages.includes(lang.ISO_Code)
                   return (
                     <div
                       key={lang.ISO_Code || lang.Language}
                       className={`flex items-center space-x-2 p-2 rounded-lg border cursor-pointer transition-all text-sm ${
-                        isSelected ? "border-2" : "border-gray-200 hover:border-gray-300 bg-white"
+                        isSelected ? "border-2" : "border-border hover:border-border bg-white"
                       }`}
                       style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}10` } : {}}
                       onClick={() => toggleArrayValue("languages", lang.ISO_Code)}
@@ -1267,7 +1268,7 @@ export default function Registration() {
                         checked={isSelected} 
                         onCheckedChange={() => toggleArrayValue("languages", lang.ISO_Code)} 
                       />
-                      <span className="text-gray-900 truncate">{lang.InUnicode?.trim() || lang.Language}</span>
+                      <span className="text-foreground truncate">{lang.InUnicode?.trim() || lang.Language}</span>
                     </div>
                   )
                 })}
@@ -1278,7 +1279,7 @@ export default function Registration() {
 
         {/* Selected Languages Summary */}
         {formState.languages.length > 0 && (
-          <div className="text-center text-sm text-gray-500">
+          <div className="text-center text-sm text-muted-foreground">
             {formState.languages.length} language{formState.languages.length > 1 ? "s" : ""} selected
           </div>
         )}
@@ -1295,7 +1296,7 @@ export default function Registration() {
     return (
       <div className="space-y-5">
         <div className="space-y-3">
-          <h3 className="font-semibold text-gray-800">{physical?.MyWeight?.Header || "Physically, I consider myself..."}</h3>
+          <h3 className="font-semibold text-foreground">{physical?.MyWeight?.Header || "Physically, I consider myself..."}</h3>
           <RadioGroup value={formState.myWeight} onValueChange={(v) => updateForm("myWeight", v)}>
             <div className="grid grid-cols-2 gap-2">
               {weightOptions.map((opt, idx) => {
@@ -1305,13 +1306,13 @@ export default function Registration() {
                   <div
                     key={val}
                     className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                      isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
+                      isSelected ? "" : "border-border hover:border-border hover:bg-muted/50"
                     }`}
                     style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
                     onClick={() => updateForm("myWeight", val)}
                   >
                     <RadioGroupItem value={val} id={`myWeight-${val}`} />
-                    <Label htmlFor={`myWeight-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
+                    <Label htmlFor={`myWeight-${val}`} className="cursor-pointer text-sm text-foreground flex-1">{opt.Desc}</Label>
                   </div>
                 )
               })}
@@ -1319,7 +1320,7 @@ export default function Registration() {
           </RadioGroup>
         </div>
         <div className="space-y-3 pt-4 border-t">
-          <h3 className="font-semibold text-gray-800">{physical?.SearchWeight?.Header || "I'm looking for someone with a physique..."}</h3>
+          <h3 className="font-semibold text-foreground">{physical?.SearchWeight?.Header || "I'm looking for someone with a physique..."}</h3>
           <div className="grid grid-cols-2 gap-2">
             {(physical?.SearchWeight?.Option || weightOptions).map((opt, idx) => {
               const val = String(idx + 1)
@@ -1328,7 +1329,7 @@ export default function Registration() {
                 <div
                   key={val}
                   className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                    isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
+                    isSelected ? "" : "border-border hover:border-border hover:bg-muted/50"
                   }`}
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
                   onClick={() => toggleArrayValue("searchWeight", val)}
@@ -1338,14 +1339,14 @@ export default function Registration() {
                     checked={isSelected}
                     onCheckedChange={() => toggleArrayValue("searchWeight", val)}
                   />
-                  <Label htmlFor={`searchWeight-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
+                  <Label htmlFor={`searchWeight-${val}`} className="cursor-pointer text-sm text-foreground flex-1">{opt.Desc}</Label>
                 </div>
               )
             })}
           </div>
         </div>
         <div className="space-y-3 pt-4 border-t">
-          <h3 className="font-semibold text-gray-800">{physical?.MyHeight?.Header || "Physically, I am considered..."}</h3>
+          <h3 className="font-semibold text-foreground">{physical?.MyHeight?.Header || "Physically, I am considered..."}</h3>
           <RadioGroup value={formState.myHeight} onValueChange={(v) => updateForm("myHeight", v)}>
             <div className="space-y-2">
               {heightOptions.map((opt, idx) => {
@@ -1355,13 +1356,13 @@ export default function Registration() {
                   <div
                     key={val}
                     className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                      isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
+                      isSelected ? "" : "border-border hover:border-border hover:bg-muted/50"
                     }`}
                     style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
                     onClick={() => updateForm("myHeight", val)}
                   >
                     <RadioGroupItem value={val} id={`myHeight-${val}`} />
-                    <Label htmlFor={`myHeight-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
+                    <Label htmlFor={`myHeight-${val}`} className="cursor-pointer text-sm text-foreground flex-1">{opt.Desc}</Label>
                   </div>
                 )
               })}
@@ -1369,7 +1370,7 @@ export default function Registration() {
           </RadioGroup>
         </div>
         <div className="space-y-3 pt-4 border-t">
-          <h3 className="font-semibold text-gray-800">{physical?.SearchHeight?.Header || "I'm looking for someone who is..."}</h3>
+          <h3 className="font-semibold text-foreground">{physical?.SearchHeight?.Header || "I'm looking for someone who is..."}</h3>
           <div className="space-y-2">
             {(physical?.SearchHeight?.Option || heightOptions).map((opt, idx) => {
               const val = String(idx + 1)
@@ -1378,7 +1379,7 @@ export default function Registration() {
                 <div
                   key={val}
                   className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                    isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
+                    isSelected ? "" : "border-border hover:border-border hover:bg-muted/50"
                   }`}
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
                   onClick={() => toggleArrayValue("searchHeight", val)}
@@ -1388,7 +1389,7 @@ export default function Registration() {
                     checked={isSelected}
                     onCheckedChange={() => toggleArrayValue("searchHeight", val)}
                   />
-                  <Label htmlFor={`searchHeight-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
+                  <Label htmlFor={`searchHeight-${val}`} className="cursor-pointer text-sm text-foreground flex-1">{opt.Desc}</Label>
                 </div>
               )
             })}
@@ -1405,7 +1406,7 @@ export default function Registration() {
 
     return (
       <div className="space-y-4">
-        <p className="text-gray-600 text-sm text-center">Select all that apply</p>
+        <p className="text-muted-foreground text-sm text-center">Select all that apply</p>
         <div className="space-y-3">
           {options.map((opt, idx) => {
             const val = String(idx + 1)
@@ -1414,13 +1415,13 @@ export default function Registration() {
               <div
                 key={val}
                 className={`flex items-center space-x-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${
-                  isSelected ? "" : "border-gray-100 hover:border-gray-200"
+                  isSelected ? "" : "border-border hover:border-border"
                 }`}
                 style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}10` } : {}}
                 onClick={() => toggleArrayValue("familyOptions", val)}
               >
                 <Checkbox checked={isSelected} onCheckedChange={() => toggleArrayValue("familyOptions", val)} />
-                <span className="text-sm text-gray-900">{opt.Desc}</span>
+                <span className="text-sm text-foreground">{opt.Desc}</span>
               </div>
             )
           })}
@@ -1436,7 +1437,7 @@ export default function Registration() {
     return (
       <div className="space-y-5">
         <div className="space-y-3">
-          <h3 className="font-semibold text-gray-800">{social?.MySmoking?.Header || "I consider myself a ..."}</h3>
+          <h3 className="font-semibold text-foreground">{social?.MySmoking?.Header || "I consider myself a ..."}</h3>
           <RadioGroup value={formState.mySmoking} onValueChange={(v) => {
             updateForm("mySmoking", v)
             if (formState.smokingDealBreaker) {
@@ -1450,7 +1451,7 @@ export default function Registration() {
                 <div
                   key={val}
                   className={`flex items-center space-x-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                    isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
+                    isSelected ? "" : "border-border hover:border-border hover:bg-muted/50"
                   }`}
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
                   onClick={() => {
@@ -1461,14 +1462,14 @@ export default function Registration() {
                   }}
                 >
                   <RadioGroupItem value={val} id={`mySmoking-${val}`} />
-                  <Label htmlFor={`mySmoking-${val}`} className="cursor-pointer text-gray-900 flex-1">{opt.Desc}</Label>
+                  <Label htmlFor={`mySmoking-${val}`} className="cursor-pointer text-foreground flex-1">{opt.Desc}</Label>
                 </div>
               )
             })}
           </RadioGroup>
           {social?.MySmoking?.IsDealBreaker && (
             <div
-              className="flex items-center justify-between p-3 rounded-xl border-2 mt-3 transition-all"
+              className="flex items-center justify-between p-3 rounded-xl border-2 border-border bg-card mt-3 transition-all"
               style={formState.smokingDealBreaker ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
             >
               <Label htmlFor="smokingDealBreaker" className="cursor-pointer text-sm font-medium text-foreground">
@@ -1488,7 +1489,7 @@ export default function Registration() {
           )}
         </div>
         <div className="space-y-3 pt-4 border-t">
-          <h3 className="font-semibold text-gray-800">{social?.SearchSmoking?.Header || "Open to meeting..."}</h3>
+          <h3 className="font-semibold text-foreground">{social?.SearchSmoking?.Header || "Open to meeting..."}</h3>
           {formState.smokingDealBreaker && (
             <p className="text-xs text-muted-foreground italic">Only matching your selection</p>
           )}
@@ -1502,7 +1503,7 @@ export default function Registration() {
                 className={`flex items-center space-x-3 p-3 rounded-xl border-2 transition-all ${
                   isLocked ? "opacity-50 pointer-events-none" : "cursor-pointer"
                 } ${
-                  isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
+                  isSelected ? "" : "border-border hover:border-border hover:bg-muted/50"
                 }`}
                 style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
                 onClick={() => !isLocked && toggleArrayValue("searchSmoking", val)}
@@ -1513,13 +1514,13 @@ export default function Registration() {
                   disabled={isLocked}
                   onCheckedChange={() => !isLocked && toggleArrayValue("searchSmoking", val)}
                 />
-                <Label htmlFor={`searchSmoking-${val}`} className={`flex-1 ${isLocked ? "" : "cursor-pointer"} text-gray-900`}>{opt.Desc}</Label>
+                <Label htmlFor={`searchSmoking-${val}`} className={`flex-1 ${isLocked ? "" : "cursor-pointer"} text-foreground`}>{opt.Desc}</Label>
               </div>
             )
           })}
         </div>
         <div className="space-y-3 pt-4 border-t">
-          <h3 className="font-semibold text-gray-800">{social?.MyDrinking?.Header || "When it comes to drinking..."}</h3>
+          <h3 className="font-semibold text-foreground">{social?.MyDrinking?.Header || "When it comes to drinking..."}</h3>
           <RadioGroup value={formState.myDrinking} onValueChange={(v) => {
             updateForm("myDrinking", v)
             if (formState.drinkingDealBreaker) {
@@ -1533,7 +1534,7 @@ export default function Registration() {
                 <div
                   key={val}
                   className={`flex items-center space-x-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                    isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
+                    isSelected ? "" : "border-border hover:border-border hover:bg-muted/50"
                   }`}
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
                   onClick={() => {
@@ -1544,7 +1545,7 @@ export default function Registration() {
                   }}
                 >
                   <RadioGroupItem value={val} id={`myDrinking-${val}`} />
-                  <Label htmlFor={`myDrinking-${val}`} className="cursor-pointer text-gray-900 flex-1">{opt.Desc}</Label>
+                  <Label htmlFor={`myDrinking-${val}`} className="cursor-pointer text-foreground flex-1">{opt.Desc}</Label>
                 </div>
               )
             })}
@@ -1552,7 +1553,7 @@ export default function Registration() {
         </div>
         {social?.MyDrinking?.IsDealBreaker && (
           <div
-            className="flex items-center justify-between p-3 rounded-xl border-2 mt-3 transition-all"
+            className="flex items-center justify-between p-3 rounded-xl border-2 border-border bg-card mt-3 transition-all"
             style={formState.drinkingDealBreaker ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
           >
             <Label htmlFor="drinkingDealBreaker" className="cursor-pointer text-sm font-medium text-foreground">
@@ -1571,7 +1572,7 @@ export default function Registration() {
           </div>
         )}
         <div className="space-y-3 pt-4 border-t">
-          <h3 className="font-semibold text-gray-800">{social?.SearchDrinking?.Header || "Open to meeting..."}</h3>
+          <h3 className="font-semibold text-foreground">{social?.SearchDrinking?.Header || "Open to meeting..."}</h3>
           {formState.drinkingDealBreaker && (
             <p className="text-xs text-muted-foreground italic">Only matching your selection</p>
           )}
@@ -1585,7 +1586,7 @@ export default function Registration() {
                 className={`flex items-center space-x-3 p-3 rounded-xl border-2 transition-all ${
                   isLocked ? "opacity-50 pointer-events-none" : "cursor-pointer"
                 } ${
-                  isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
+                  isSelected ? "" : "border-border hover:border-border hover:bg-muted/50"
                 }`}
                 style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
                 onClick={() => !isLocked && toggleArrayValue("searchDrinking", val)}
@@ -1596,7 +1597,7 @@ export default function Registration() {
                   disabled={isLocked}
                   onCheckedChange={() => !isLocked && toggleArrayValue("searchDrinking", val)}
                 />
-                <Label htmlFor={`searchDrinking-${val}`} className={`flex-1 ${isLocked ? "" : "cursor-pointer"} text-gray-900`}>{opt.Desc}</Label>
+                <Label htmlFor={`searchDrinking-${val}`} className={`flex-1 ${isLocked ? "" : "cursor-pointer"} text-foreground`}>{opt.Desc}</Label>
               </div>
             )
           })}
@@ -1612,7 +1613,7 @@ export default function Registration() {
     return (
       <div className="space-y-5">
         <div className="space-y-3">
-          <h3 className="font-semibold text-gray-800">{work?.MyWork?.Header || "My job type"}</h3>
+          <h3 className="font-semibold text-foreground">{work?.MyWork?.Header || "My job type"}</h3>
           <RadioGroup value={formState.myWorkType} onValueChange={(v) => updateForm("myWorkType", v)}>
             <div className="grid grid-cols-2 gap-2">
               {(work?.MyWork?.Option || []).map((opt, idx) => {
@@ -1622,13 +1623,13 @@ export default function Registration() {
                   <div
                     key={val}
                     className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                      isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
+                      isSelected ? "" : "border-border hover:border-border hover:bg-muted/50"
                     }`}
                     style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
                     onClick={() => updateForm("myWorkType", val)}
                   >
                     <RadioGroupItem value={val} id={`myWorkType-${val}`} />
-                    <Label htmlFor={`myWorkType-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
+                    <Label htmlFor={`myWorkType-${val}`} className="cursor-pointer text-sm text-foreground flex-1">{opt.Desc}</Label>
                   </div>
                 )
               })}
@@ -1636,7 +1637,7 @@ export default function Registration() {
           </RadioGroup>
         </div>
         <div className="space-y-3 pt-4 border-t">
-          <h3 className="font-semibold text-gray-800">My work schedule</h3>
+          <h3 className="font-semibold text-foreground">My work schedule</h3>
           <RadioGroup value={formState.myWorkShift} onValueChange={(v) => updateForm("myWorkShift", v)}>
             {(work?.MyWork?.Shift || []).map((opt, idx) => {
               const val = String(idx + 1)
@@ -1645,20 +1646,20 @@ export default function Registration() {
                 <div
                   key={val}
                   className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                    isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
+                    isSelected ? "" : "border-border hover:border-border hover:bg-muted/50"
                   }`}
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
                   onClick={() => updateForm("myWorkShift", val)}
                 >
                   <RadioGroupItem value={val} id={`myWorkShift-${val}`} />
-                  <Label htmlFor={`myWorkShift-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
+                  <Label htmlFor={`myWorkShift-${val}`} className="cursor-pointer text-sm text-foreground flex-1">{opt.Desc}</Label>
                 </div>
               )
             })}
           </RadioGroup>
         </div>
         <div className="space-y-3 pt-4 border-t">
-          <h3 className="font-semibold text-gray-800">{work?.SearchWork?.Header || "Open to meet..."}</h3>
+          <h3 className="font-semibold text-foreground">{work?.SearchWork?.Header || "Open to meet..."}</h3>
           <div className="grid grid-cols-2 gap-2">
             {(work?.SearchWork?.Option || []).map((opt, idx) => {
               const val = String(idx + 1)
@@ -1667,7 +1668,7 @@ export default function Registration() {
                 <div
                   key={val}
                   className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                    isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
+                    isSelected ? "" : "border-border hover:border-border hover:bg-muted/50"
                   }`}
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
                   onClick={() => toggleArrayValue("searchWorkType", val)}
@@ -1677,14 +1678,14 @@ export default function Registration() {
                     checked={isSelected}
                     onCheckedChange={() => toggleArrayValue("searchWorkType", val)}
                   />
-                  <Label htmlFor={`searchWorkType-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
+                  <Label htmlFor={`searchWorkType-${val}`} className="cursor-pointer text-sm text-foreground flex-1">{opt.Desc}</Label>
                 </div>
               )
             })}
           </div>
         </div>
         <div className="space-y-3 pt-4 border-t">
-          <h3 className="font-semibold text-gray-800">Acceptable schedules for a match</h3>
+          <h3 className="font-semibold text-foreground">Acceptable schedules for a match</h3>
           <div className="grid grid-cols-2 gap-2">
             {(work?.SearchWork?.Shift || []).map((opt, idx) => {
               const val = String(idx + 1)
@@ -1693,7 +1694,7 @@ export default function Registration() {
                 <div
                   key={val}
                   className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                    isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
+                    isSelected ? "" : "border-border hover:border-border hover:bg-muted/50"
                   }`}
                   style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
                   onClick={() => toggleArrayValue("searchWorkShift", val)}
@@ -1703,7 +1704,7 @@ export default function Registration() {
                     checked={isSelected}
                     onCheckedChange={() => toggleArrayValue("searchWorkShift", val)}
                   />
-                  <Label htmlFor={`searchWorkShift-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
+                  <Label htmlFor={`searchWorkShift-${val}`} className="cursor-pointer text-sm text-foreground flex-1">{opt.Desc}</Label>
                 </div>
               )
             })}
@@ -1718,7 +1719,7 @@ export default function Registration() {
 
     return (
       <div className="space-y-4">
-        <p className="text-gray-600 text-sm text-center">{intro?.IntroCaption || "Write a short introduction about yourself"}</p>
+        <p className="text-muted-foreground text-sm text-center">{intro?.IntroCaption || "Write a short introduction about yourself"}</p>
         <Textarea
           value={formState.introText}
           onChange={(e) => updateForm("introText", e.target.value)}
@@ -1726,7 +1727,7 @@ export default function Registration() {
           className="min-h-[150px] rounded-xl"
           maxLength={300}
         />
-        <p className="text-xs text-gray-500 text-right">{formState.introText.length}/300 characters</p>
+        <p className="text-xs text-muted-foreground text-right">{formState.introText.length}/300 characters</p>
       </div>
     )
   }
@@ -1737,7 +1738,7 @@ export default function Registration() {
 
     return (
       <div className="space-y-4">
-        <p className="text-gray-600 text-sm text-center">Select activities you enjoy</p>
+        <p className="text-muted-foreground text-sm text-center">Select activities you enjoy</p>
         <div className="grid grid-cols-2 gap-2 max-h-72 overflow-y-auto">
           {activities.map((act) => {
             const isSelected = formState.activities.includes(act.Activity_ID)
@@ -1745,13 +1746,13 @@ export default function Registration() {
               <div
                 key={act.Activity_ID}
                 className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                  isSelected ? "" : "border-gray-100 hover:border-gray-200"
+                  isSelected ? "" : "border-border hover:border-border"
                 }`}
                 style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}10` } : {}}
                 onClick={() => toggleArrayValue("activities", act.Activity_ID)}
               >
                 <Checkbox checked={isSelected} onCheckedChange={() => toggleArrayValue("activities", act.Activity_ID)} />
-                <span className="text-sm text-gray-900">{act.Activity_EN}</span>
+                <span className="text-sm text-foreground">{act.Activity_EN}</span>
               </div>
             )
           })}
@@ -1765,16 +1766,16 @@ export default function Registration() {
 
     return (
       <div className="space-y-4">
-        <p className="text-gray-600 text-sm text-center mb-4">
+        <p className="text-muted-foreground text-sm text-center mb-4">
           Upload up to 5 photos to help others get to know you
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           {formState.photos.map((photo, index) => (
             <div key={photo.slot} className="space-y-2">
-              <Label className="text-xs text-gray-600 text-center block">{photo.caption}</Label>
+              <Label className="text-xs text-muted-foreground text-center block">{photo.caption}</Label>
               <div
                 className={`relative aspect-square rounded-xl border-2 border-dashed transition-all overflow-hidden ${
-                  photo.preview ? "border-solid" : "border-gray-200 hover:border-gray-300"
+                  photo.preview ? "border-solid" : "border-border hover:border-border"
                 }`}
                 style={photo.preview ? { borderColor: stepColor } : {}}
               >
@@ -1802,8 +1803,8 @@ export default function Registration() {
                   </>
                 ) : (
                   <label className="w-full h-full flex flex-col items-center justify-center cursor-pointer p-2">
-                    <Upload className="w-6 h-6 text-gray-400 mb-1" />
-                    <span className="text-xs text-gray-400">Upload</span>
+                    <Upload className="w-6 h-6 text-muted-foreground mb-1" />
+                    <span className="text-xs text-muted-foreground">Upload</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -1819,7 +1820,7 @@ export default function Registration() {
             </div>
           ))}
         </div>
-        <p className="text-xs text-gray-400 text-center">
+        <p className="text-xs text-muted-foreground text-center">
           First photo will be your main profile picture
         </p>
       </div>
@@ -1832,7 +1833,7 @@ export default function Registration() {
 
     return (
       <div className="space-y-6">
-        <p className="text-gray-600 text-sm text-center mb-4">
+        <p className="text-muted-foreground text-sm text-center mb-4">
           {profilePic?.preview ? "Your profile picture" : "Upload a profile picture to represent you"}
         </p>
 
@@ -1908,7 +1909,7 @@ export default function Registration() {
                 handlePhotoChange(0, null)
                 updateForm("avatarSelected", false)
               }}
-              className="text-sm text-gray-500 hover:text-red-500 transition-colors flex items-center gap-1"
+              className="text-sm text-muted-foreground hover:text-red-500 transition-colors flex items-center gap-1"
             >
               <X className="w-4 h-4" />
               Remove photo
@@ -1916,7 +1917,7 @@ export default function Registration() {
           )}
         </div>
 
-        <p className="text-xs text-gray-400 text-center mt-4">
+        <p className="text-xs text-muted-foreground text-center mt-4">
           {profilePic?.preview
             ? "This is your main profile picture shown to other members"
             : "Click the circle or button above to select a photo from your device"
@@ -1938,10 +1939,10 @@ export default function Registration() {
             <CheckCircle className="w-12 h-12 text-green-600" />
           </div>
           <div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">Welcome to Go-Imago!</h3>
-            <p className="text-gray-600">Your account has been created successfully.</p>
+            <h3 className="text-xl font-semibold text-foreground mb-2">Welcome to Go-Imago!</h3>
+            <p className="text-muted-foreground">Your account has been created successfully.</p>
           </div>
-          <div className="flex items-center justify-center gap-2 text-gray-500">
+          <div className="flex items-center justify-center gap-2 text-muted-foreground">
             <Loader2 className="w-4 h-4 animate-spin" />
             <span>Redirecting to questionnaire...</span>
           </div>
@@ -1951,10 +1952,10 @@ export default function Registration() {
 
     return (
       <div className="space-y-6">
-        <p className="text-gray-600 text-sm text-center">Review your information and complete registration</p>
+        <p className="text-muted-foreground text-sm text-center">Review your information and complete registration</p>
         
         {/* Summary */}
-        <div className="bg-gray-50 rounded-xl p-4 space-y-2 text-sm">
+        <div className="bg-card border border-border rounded-xl p-4 space-y-2 text-sm text-foreground">
           <p><strong>Alias:</strong> {formState.alias || "Not set"}</p>
           <p><strong>Email:</strong> {formState.email || "Not set"}</p>
           <p><strong>Birth year:</strong> {formState.birthYear || "Not set"}</p>
@@ -1998,7 +1999,7 @@ export default function Registration() {
         </Button>
         
         <div className="text-center">
-          <Link href="/" className="text-sm text-gray-500 hover:text-gray-700">
+          <Link href="/" className="text-sm text-muted-foreground hover:text-muted-foreground">
             Already have an account? Sign in
           </Link>
         </div>
@@ -2032,10 +2033,10 @@ export default function Registration() {
   // ===================== LOADING / ERROR =====================
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-muted/50 flex items-center justify-center">
         <div className="text-center">
           <Loader2 className="w-12 h-12 animate-spin mx-auto mb-4" style={{ color: "#ec4899" }} />
-          <p className="text-gray-600">Loading registration form...</p>
+          <p className="text-muted-foreground">Loading registration form...</p>
         </div>
       </div>
     )
@@ -2043,7 +2044,7 @@ export default function Registration() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-muted/50 flex items-center justify-center p-4">
         <div className="text-center">
           <p className="text-red-500 mb-4">{error}</p>
           <Button
@@ -2063,16 +2064,16 @@ export default function Registration() {
 
   // ===================== MAIN RENDER =====================
   return (
-    <div className="h-dvh bg-gray-50 flex flex-col overflow-hidden">
+    <div className="h-dvh bg-muted/50 flex flex-col overflow-hidden">
       {/* Fixed Header - Glass Effect */}
       <div className="flex-shrink-0 z-50 bg-white/80 backdrop-blur-md shadow-sm">
         <div className="max-w-2xl mx-auto px-4 pt-4 pb-3">
           {/* Step Counter & Progress */}
           <div className="flex justify-between items-center mb-3">
-            <span className="text-sm text-gray-600">
+            <span className="text-sm text-muted-foreground">
               Step {currentStep + 1} of {steps.length}
             </span>
-            <span className="text-sm font-semibold text-gray-900">
+            <span className="text-sm font-semibold text-foreground">
               {progressPercent}% Complete
             </span>
           </div>
@@ -2093,7 +2094,7 @@ export default function Registration() {
                       transition-all duration-300
                       ${isCompleted ? "scale-95" : ""}
                       ${isCurrent ? "scale-110" : ""}
-                      ${!isCompleted && !isCurrent ? "bg-gray-100 text-gray-400" : ""}
+                      ${!isCompleted && !isCurrent ? "bg-gray-100 text-muted-foreground" : ""}
                     `}
                     style={{
                       backgroundColor: isCompleted || isCurrent ? hexColor : undefined,
@@ -2144,7 +2145,7 @@ export default function Registration() {
                     strokeWidth: currentStep === 2 ? 0 : undefined
                   })}
                 </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-1">
+                <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-1">
                   {steps[currentStep].title}
                 </h2>
               </div>
@@ -2171,7 +2172,7 @@ export default function Registration() {
       </div>
 
       {/* Fixed Footer Navigation */}
-      <div className="flex-shrink-0 bg-white border-t border-gray-100 z-10">
+      <div className="flex-shrink-0 bg-white border-t border-border z-10">
         <div className="max-w-2xl mx-auto px-4 py-4 space-y-3">
           {/* Next/Continue button - hide on confirmation step */}
           {currentStep < steps.length - 1 && (
@@ -2195,7 +2196,7 @@ export default function Registration() {
             <button
               onClick={prevStep}
               disabled={isSubmitting}
-              className="w-full text-center text-gray-500 hover:text-gray-700 text-sm py-2 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full text-center text-muted-foreground hover:text-muted-foreground text-sm py-2 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <ArrowLeft className="w-4 h-4 mr-1" />
               Previous
