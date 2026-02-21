@@ -109,7 +109,7 @@ class ApiController extends Controller
             'searchRadius' => 'required|integer|min:25|max:500',
             'mySex' => 'required|string|in:male,female,trans,bi',
             'searchSex' => 'required|array|min:1',
-            'birthYear' => 'required|integer|min:1920|max:' . (date('Y') - 18),
+            'birthYear' => 'required|integer|min:1926|max:' . (date('Y') - 18),
             'preferredAgeRanges' => 'required|array|min:1',
             'preferredAgeRanges.*.min' => 'required|integer|min:18',
             'preferredAgeRanges.*.max' => 'required|integer|max:99',
@@ -268,7 +268,7 @@ class ApiController extends Controller
                     "MyWork" => (int)($validated['myWorkType'] ?? 1),
                     // WorkShift: array of 4 booleans [day, evening, night, rotation]
                     // myWorkShift is a single value "1"-"4" indicating which shift
-                    "WorkShift" => array_map(fn($i) => (string)$i === ($validated['myWorkShift'] ?? '1'), range(1, 4)),
+                    "WorkShift" => array_map(fn($i) => (string)$i === ($validated['myWorkShift'] ?: '1'), range(1, 4)),
                     "SearchWork" => implode(';', $validated['searchWorkType'] ?? []),
                     "SearchWorkShift" => array_map(fn($i) => in_array((string)$i, $validated['searchWorkShift'] ?? []), range(1, 4)),
                 ],

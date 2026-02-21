@@ -611,6 +611,7 @@ export default function Registration() {
 
       case 8: // Work
         if (!formState.myWorkType) errors.push("Please select your work type")
+        if (!formState.myWorkShift) errors.push("Please select your work schedule")
         break
 
       case 9: // Intro
@@ -641,7 +642,7 @@ export default function Registration() {
   // Check if current step is valid (for button state)
   const isCurrentStepValid = useMemo(() => {
     return validateStep(currentStep).valid
-  }, [currentStep, formState])
+  }, [currentStep, formState, aliasStatus, emailStatus])
 
   const nextStep = () => {
     const validation = validateStep(currentStep)
@@ -754,13 +755,7 @@ export default function Registration() {
 
       console.log("Submitting registration:", payload)
 
-      const res = await fetch("/api/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      })
-
-      const data = await res.json()
+      const data = await apiCall("post", "/api/register", payload)
       console.log("Registration response:", data)
 
       if (data.success && data.MBR_ID) {
@@ -1555,6 +1550,26 @@ export default function Registration() {
             })}
           </RadioGroup>
         </div>
+        {social?.MyDrinking?.IsDealBreaker && (
+          <div
+            className="flex items-center justify-between p-3 rounded-xl border-2 mt-3 transition-all"
+            style={formState.drinkingDealBreaker ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
+          >
+            <Label htmlFor="drinkingDealBreaker" className="cursor-pointer text-sm font-medium text-foreground">
+              This is a deal-breaker for me
+            </Label>
+            <Switch
+              id="drinkingDealBreaker"
+              checked={formState.drinkingDealBreaker}
+              onCheckedChange={(v) => {
+                updateForm("drinkingDealBreaker", v)
+                if (v && formState.myDrinking) {
+                  updateForm("searchDrinking", [formState.myDrinking])
+                }
+              }}
+            />
+          </div>
+        )}
         <div className="space-y-3 pt-4 border-t">
           <h3 className="font-semibold text-gray-800">{social?.SearchDrinking?.Header || "Open to meeting..."}</h3>
           {formState.drinkingDealBreaker && (
@@ -1586,26 +1601,6 @@ export default function Registration() {
             )
           })}
         </div>
-        {social?.MyDrinking?.IsDealBreaker && (
-          <div
-            className="flex items-center justify-between p-3 rounded-xl border-2 mt-3 transition-all"
-            style={formState.drinkingDealBreaker ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
-          >
-            <Label htmlFor="drinkingDealBreaker" className="cursor-pointer text-sm font-medium text-foreground">
-              This is a deal-breaker for me
-            </Label>
-            <Switch
-              id="drinkingDealBreaker"
-              checked={formState.drinkingDealBreaker}
-              onCheckedChange={(v) => {
-                updateForm("drinkingDealBreaker", v)
-                if (v && formState.myDrinking) {
-                  updateForm("searchDrinking", [formState.myDrinking])
-                }
-              }}
-            />
-          </div>
-        )}
       </div>
     )
   }
@@ -1962,9 +1957,15 @@ export default function Registration() {
         <div className="bg-gray-50 rounded-xl p-4 space-y-2 text-sm">
           <p><strong>Alias:</strong> {formState.alias || "Not set"}</p>
           <p><strong>Email:</strong> {formState.email || "Not set"}</p>
+          <p><strong>Birth year:</strong> {formState.birthYear || "Not set"}</p>
+          <p><strong>I am:</strong> {formState.mySex || "Not set"}</p>
+          <p><strong>Looking for:</strong> {formState.searchSex.length > 0 ? formState.searchSex.join(", ") : "Not set"}</p>
           <p><strong>Search radius:</strong> {formState.searchRadius} km</p>
           <p><strong>Languages:</strong> {formState.languages.length || 0} selected</p>
           <p><strong>Activities:</strong> {formState.activities.length || 0} selected</p>
+          <p><strong>Smoking:</strong> {formState.mySmoking ? `Option ${formState.mySmoking}` : "Not set"}</p>
+          <p><strong>Drinking:</strong> {formState.myDrinking ? `Option ${formState.myDrinking}` : "Not set"}</p>
+          <p><strong>Work type:</strong> {formState.myWorkType ? `Option ${formState.myWorkType}` : "Not set"}</p>
           <p><strong>Photos:</strong> {uploadedPhotos} of 5 uploaded</p>
         </div>
 
