@@ -1688,6 +1688,32 @@ export default function Registration() {
             })}
           </div>
         </div>
+        <div className="space-y-3 pt-4 border-t">
+          <h3 className="font-semibold text-gray-800">Acceptable schedules for a match</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {(work?.SearchWork?.Shift || []).map((opt, idx) => {
+              const val = String(idx + 1)
+              const isSelected = formState.searchWorkShift.includes(val)
+              return (
+                <div
+                  key={val}
+                  className={`flex items-center space-x-2 p-3 rounded-xl border-2 cursor-pointer transition-all ${
+                    isSelected ? "" : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
+                  }`}
+                  style={isSelected ? { borderColor: stepColor, backgroundColor: `${stepColor}15` } : {}}
+                  onClick={() => toggleArrayValue("searchWorkShift", val)}
+                >
+                  <Checkbox
+                    id={`searchWorkShift-${val}`}
+                    checked={isSelected}
+                    onCheckedChange={() => toggleArrayValue("searchWorkShift", val)}
+                  />
+                  <Label htmlFor={`searchWorkShift-${val}`} className="cursor-pointer text-sm text-gray-900 flex-1">{opt.Desc}</Label>
+                </div>
+              )
+            })}
+          </div>
+        </div>
       </div>
     )
   }

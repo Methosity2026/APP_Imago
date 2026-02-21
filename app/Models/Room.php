@@ -9,6 +9,6 @@ class Room extends Model
 {
     use HasFactory;
 
-    protected $guarded = [];
+    protected $fillable = ['name', 'room_hash', 'is_suspended'];
 
 }

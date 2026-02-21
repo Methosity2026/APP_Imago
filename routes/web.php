@@ -29,12 +29,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 Route::prefix("/api")->group(function () {
-    Route::post('/login', [ApiController::class, "postLogin"]);
-    
+    // Auth routes — rate limited
+    Route::post('/login', [ApiController::class, "postLogin"])
+        ->middleware('throttle:5,1');
+
     // Registration endpoints (Imago AddMember flow)
-    Route::post('/register', [ApiController::class, "register"]);
-    Route::post('/validate-email', [ApiController::class, "validateEmail"]);
-    Route::post('/validate-alias', [ApiController::class, "validateAlias"]);
+    Route::post('/register', [ApiController::class, "register"])
+        ->middleware('throttle:3,1');
+    Route::post('/validate-email', [ApiController::class, "validateEmail"])
+        ->middleware('throttle:10,1');
+    Route::post('/validate-alias', [ApiController::class, "validateAlias"])
+        ->middleware('throttle:10,1');
     
     Route::get('/match-profile', [ApiController::class, "getMatchProfile"]);
     // Use POST for matches to comply with upstream requirement and our proxy

@@ -130,6 +130,7 @@ class ApiController extends Controller
             'myWorkShift' => 'nullable|string',
             'searchWorkType' => 'nullable|array',
             'familyOptions' => 'nullable|array',
+            'searchWorkShift' => 'nullable|array',
         ], [
             'alias.regex' => 'Alias can only contain letters, numbers, underscore and dash',
             'password.regex' => 'Password must contain uppercase, lowercase and a number',
@@ -173,6 +174,10 @@ class ApiController extends Controller
         if (empty($ageSelection)) {
             $ageSelection[] = '1';
         }
+
+        // Derive overall MinAGE/MaxAGE from the selected ranges
+        $ageMin = !empty($ageRanges) ? min(array_column($ageRanges, 'min')) : 25;
+        $ageMax = !empty($ageRanges) ? max(array_column($ageRanges, 'max')) : 99;
 
         // Build languages string (semicolon separated)
         $languagesStr = implode(' ; ', $validated['languages']);
@@ -265,7 +270,7 @@ class ApiController extends Controller
                     // myWorkShift is a single value "1"-"4" indicating which shift
                     "WorkShift" => array_map(fn($i) => (string)$i === ($validated['myWorkShift'] ?? '1'), range(1, 4)),
                     "SearchWork" => implode(';', $validated['searchWorkType'] ?? []),
-                    "SearchWorkShift" => [true, true, true, true],
+                    "SearchWorkShift" => array_map(fn($i) => in_array((string)$i, $validated['searchWorkShift'] ?? []), range(1, 4)),
                 ],
                 "Activity" => $activitiesArray,
                 "Photo" => [], // Photos would need separate upload handling
