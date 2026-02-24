@@ -758,13 +758,14 @@ export default function Registration() {
 
       console.log("Submitting registration:", payload)
 
-      const data = await apiCall("post", "/api/register", payload)
+      const data = await apiCall("post", "/register", payload)
       console.log("Registration response:", data)
 
-      if (data.success && data.MBR_ID) {
+      const responseData = data.data;
+      if (responseData?.MBR_ID && responseData?.MBR_TOKEN) {
         // Registration successful!
         setSubmitSuccess(true)
-        
+
         // Wait a moment to show success message, then redirect to questionnaire
         // New users have status=1 (questionnaire incomplete) and must complete it first
         setTimeout(() => {
@@ -772,7 +773,7 @@ export default function Registration() {
         }, 2000)
       } else {
         // Registration failed
-        const errorMsg = data.message || data.errors?.alias?.[0] || data.errors?.email?.[0] || "Registration failed. Please try again."
+        const errorMsg = responseData?.message || responseData?.errors?.alias?.[0] || responseData?.errors?.email?.[0] || "Registration failed. Please try again."
         setSubmitError(errorMsg)
       }
     } catch (e: any) {
@@ -1967,9 +1968,9 @@ export default function Registration() {
           <p><strong>Search radius:</strong> {formState.searchRadius} km</p>
           <p><strong>Languages:</strong> {formState.languages.length || 0} selected</p>
           <p><strong>Activities:</strong> {formState.activities.length || 0} selected</p>
-          <p><strong>Smoking:</strong> {formState.mySmoking ? `Option ${formState.mySmoking}` : "Not set"}</p>
-          <p><strong>Drinking:</strong> {formState.myDrinking ? `Option ${formState.myDrinking}` : "Not set"}</p>
-          <p><strong>Work type:</strong> {formState.myWorkType ? `Option ${formState.myWorkType}` : "Not set"}</p>
+          <p><strong>Smoking:</strong> {formState.mySmoking ? (registrationData?.Social?.MySmoking?.Option?.[parseInt(formState.mySmoking) - 1]?.Desc ?? `Option ${formState.mySmoking}`) : "Not set"}</p>
+          <p><strong>Drinking:</strong> {formState.myDrinking ? (registrationData?.Social?.MyDrinking?.Option?.[parseInt(formState.myDrinking) - 1]?.Desc ?? `Option ${formState.myDrinking}`) : "Not set"}</p>
+          <p><strong>Work type:</strong> {formState.myWorkType ? (registrationData?.Work?.MyWork?.Option?.[parseInt(formState.myWorkType) - 1]?.Desc ?? `Option ${formState.myWorkType}`) : "Not set"}</p>
           <p><strong>Photos:</strong> {uploadedPhotos} of 5 uploaded</p>
         </div>
 

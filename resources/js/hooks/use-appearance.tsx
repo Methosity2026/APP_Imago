@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { apiCall } from '@/api';
 
 export type Appearance = 'light' | 'dark' | 'system';
 
@@ -66,20 +67,20 @@ const handleSystemThemeChange = () => {
  */
 const getInitialAppearance = (): Appearance => {
     const storageKey = getStorageKey();
-    
+
     // First check localStorage (user may have changed it since login)
     const savedAppearance = localStorage.getItem(storageKey) as Appearance | null;
     if (savedAppearance) {
         return savedAppearance;
     }
-    
+
     // Check for API display mode cookie (set during login)
     const displayModeCookie = getCookie('adisplaymode');
     if (displayModeCookie) {
         // DisplayMode: 1 = Light, 2 = Dark
         return displayModeCookie === '2' ? 'dark' : 'light';
     }
-    
+
     // Default to system
     return 'system';
 };
@@ -100,10 +101,13 @@ export function initializeTheme() {
 
 export function useAppearance() {
     const [appearance, setAppearance] = useState<Appearance>('system');
+    // Track whether the hook has finished initializing so we only call the
+    // API for explicit user-triggered changes, not for the mount restoration.
+    const initializedRef = useRef(false);
 
     const updateAppearance = useCallback((mode: Appearance) => {
         const storageKey = getStorageKey();
-        
+
         setAppearance(mode);
 
         // Store in localStorage for client-side persistence (user-specific)
@@ -118,11 +122,25 @@ export function useAppearance() {
         setCookie('adisplaymode', displayMode);
 
         applyTheme(mode);
+
+        // Persist the preference to the Imago API — only when the user is
+        // logged in (has the aid cookie) and after initial mount has finished.
+        // This fires for header dropdown / preference-section toggle changes
+        // but is skipped during the mount-time initialization call.
+        if (initializedRef.current && getUserId()) {
+            const displayModeInt = mode === 'dark' ? 2 : 1;
+            apiCall('put', '/preferences', { DisplayMode: displayModeInt }).catch(() => {
+                // Silent fail — the local cookies/localStorage are already updated,
+                // so the UI remains consistent even if the API call fails.
+            });
+        }
     }, []);
 
     useEffect(() => {
         const initialAppearance = getInitialAppearance();
         updateAppearance(initialAppearance);
+        // Mark initialization as complete — subsequent calls are user-triggered.
+        initializedRef.current = true;
 
         return () => mediaQuery()?.removeEventListener('change', handleSystemThemeChange);
     }, [updateAppearance]);

@@ -13,6 +13,11 @@ class FrontendController extends Controller
     public function logout(){
         setcookie("atoken", "", 1, "/");
         setcookie("aid", "", 1, "/");
+        setcookie("astatus", "", 1, "/");
+        setcookie("aalias", "", 1, "/");
+        setcookie("aprefs", "", 1, "/");
+        setcookie("adisplaymode", "", 1, "/");
+        setcookie("appearance", "", 1, "/");
         return redirect("/");
     }
 
