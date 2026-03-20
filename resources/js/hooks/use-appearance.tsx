@@ -68,17 +68,17 @@ const handleSystemThemeChange = () => {
 const getInitialAppearance = (): Appearance => {
     const storageKey = getStorageKey();
 
-    // First check localStorage (user may have changed it since login)
-    const savedAppearance = localStorage.getItem(storageKey) as Appearance | null;
-    if (savedAppearance) {
-        return savedAppearance;
-    }
-
-    // Check for API display mode cookie (set during login)
+    // Prioritize the API display mode cookie (set fresh on every login)
     const displayModeCookie = getCookie('adisplaymode');
     if (displayModeCookie) {
         // DisplayMode: 1 = Light, 2 = Dark
         return displayModeCookie === '2' ? 'dark' : 'light';
+    }
+
+    // Fall back to localStorage (used when no cookie set, e.g. not logged in)
+    const savedAppearance = localStorage.getItem(storageKey) as Appearance | null;
+    if (savedAppearance) {
+        return savedAppearance;
     }
 
     // Default to system

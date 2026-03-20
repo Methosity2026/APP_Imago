@@ -1,0 +1,13 @@
+{
+  "name": "go-imago-socket-server",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "socket.io": "^4.7.4",
+    "axios": "^1.6.0",
+    "dotenv": "^16.3.1"
+  }
+}

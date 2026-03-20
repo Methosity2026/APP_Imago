@@ -13,8 +13,6 @@ return [
     |
     */
 
-    'piehost_secret' => env('PIEHOST_SECRET'),
-
     'name' => env('APP_NAME', 'Laravel'),
 
     /*

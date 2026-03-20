@@ -113,6 +113,20 @@ function parseScore(val: string | number | undefined): number {
 }
 
 /**
+ * Parse criteria percentage string to number — NO upper cap
+ * Used for Match_Criteria which can legitimately exceed 100%
+ * "110.00%" -> 110, "90%" -> 90
+ */
+function parseCriteriaScore(val: string | number | undefined): number {
+    if (typeof val === "number") return Math.max(0, val)
+    if (!val) return 0
+    const cleaned = String(val).replace("%", "").trim()
+    if (!cleaned || cleaned === "N/A" || cleaned === "—") return 0
+    const parsed = parseFloat(cleaned)
+    return isNaN(parsed) ? 0 : Math.max(0, parsed)
+}
+
+/**
  * Determine color code based on criteria result
  * You can customize this based on your API's color logic
  */
@@ -155,44 +169,44 @@ export function normalizeMatchProfile(
         {
             key: "WORK",
             label: criteria.WORK?.MatchLabel || "—",
-            result: true, // API doesn't provide MatchResult for WORK, assume true
-            color: "Green"
+            result: criteria.WORK?.MatchResult ?? true,
+            color: getCriteriaColor(criteria.WORK?.MatchResult, "WORK")
         },
         {
             key: "DRINKING",
             label: criteria.DRINKING?.MatchLabel || "—",
-            result: true,
-            color: "Green"
+            result: criteria.DRINKING?.MatchResult ?? true,
+            color: getCriteriaColor(criteria.DRINKING?.MatchResult, "DRINKING")
         },
         {
             key: "HASKIDS",
             label: criteria.HASKIDS?.MatchLabel || "—",
-            result: true,
-            color: "Green"
+            result: criteria.HASKIDS?.MatchResult ?? true,
+            color: getCriteriaColor(criteria.HASKIDS?.MatchResult, "HASKIDS")
         },
         {
             key: "WANTKIDS",
             label: criteria.WANTKIDS?.MatchLabel || "—",
-            result: true,
-            color: "Green"
+            result: criteria.WANTKIDS?.MatchResult ?? true,
+            color: getCriteriaColor(criteria.WANTKIDS?.MatchResult, "WANTKIDS")
         },
         {
             key: "HEIGHT",
             label: criteria.HEIGHT?.MatchLabel || "—",
-            result: true,
-            color: "Lime"
+            result: criteria.HEIGHT?.MatchResult ?? true,
+            color: getCriteriaColor(criteria.HEIGHT?.MatchResult, "HEIGHT")
         },
         {
             key: "WEIGHT",
             label: criteria.WEIGHT?.MatchLabel || "—",
-            result: true,
-            color: "Lime"
+            result: criteria.WEIGHT?.MatchResult ?? true,
+            color: getCriteriaColor(criteria.WEIGHT?.MatchResult, "WEIGHT")
         },
         {
             key: "SMOKING",
             label: criteria.SMOKING?.MatchLabel || "—",
-            result: false, // Typically mismatched
-            color: "Red"
+            result: criteria.SMOKING?.MatchResult ?? false,
+            color: getCriteriaColor(criteria.SMOKING?.MatchResult, "SMOKING")
         },
     ].filter(c => c.label !== "—") // Remove any criteria without labels
 
@@ -202,7 +216,7 @@ export function normalizeMatchProfile(
         age: apiData?.Age || 0,
 
         // Parse percentage strings to numbers (safe)
-        matchCriteria: parseScore(apiData?.Match_Criteria),
+        matchCriteria: parseCriteriaScore(apiData?.Match_Criteria),
         matchImago: imagoParsed,
 
         criteriaDetails,

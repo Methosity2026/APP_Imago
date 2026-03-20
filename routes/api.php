@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\MatchController;
 use App\Http\Controllers\ChatApiController;
@@ -30,5 +31,19 @@ Route::prefix('chat')->group(function () {
     Route::delete('/rooms/{room}', [ChatApiController::class, 'deleteRoom']);
 });
 
-
-
+// Auth validation endpoint for Socket.IO server
+// Validates that atoken + aid are present and returns username.
+// NOTE: Does not cryptographically verify the token against Imago.
+// Matches current auth posture (GoImageAuth also only checks presence).
+Route::get('/me', function (Request $request) {
+    $token = $request->header('X-Token');
+    $mbrId = $request->header('X-MbrId');
+    if (empty($token) || empty($mbrId)) {
+        return response()->json(['error' => 'Unauthorized'], 401);
+    }
+    $alias = $request->header('X-Alias', "User_{$mbrId}");
+    return response()->json([
+        'username' => $alias ?: "User_{$mbrId}",
+        'mbrId' => $mbrId,
+    ]);
+});

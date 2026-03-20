@@ -6,8 +6,8 @@ import { ArrowLeft, Send, Smile } from "lucide-react"
 import { Link } from "@inertiajs/react"
 import { apiCall } from "@/api"
 import { ClipLoader } from "react-spinners"
-// @ts-expect-error piesocket-js has no type definitions
-import PieSocket from "piesocket-js"
+import { io, type Socket } from "socket.io-client"
+import { getCookie } from "@/helpers"
 import EmojiPicker, { type EmojiClickData } from "emoji-picker-react"
 
 interface ChatMessage {
@@ -45,8 +45,7 @@ export function ChatRoom({ roomHash, currentUsername }: ChatRoomProps) {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
     const messagesEndRef = useRef<HTMLDivElement>(null)
   const currentUser = currentUsername || "testuser"
-  const piesocketRef = useRef<PieSocket | null>(null)
-  const channelRef = useRef<unknown>(null)
+  const socketRef = useRef<Socket | null>(null)
 
     useEffect(() => {
         fetchRoom()
@@ -59,84 +58,44 @@ export function ChatRoom({ roomHash, currentUsername }: ChatRoomProps) {
   useEffect(() => {
     if (!room?.hash) return
 
-    const apiKey: string | undefined = import.meta.env.VITE_PIESOCKET_KEY
-    if (!apiKey) {
-      console.error("Missing VITE_PIESOCKET_KEY; realtime presence/messages will be disabled.")
+    const socketUrl = import.meta.env.VITE_SOCKET_URL
+    if (!socketUrl) {
+      console.error("Missing VITE_SOCKET_URL; realtime messages will be disabled.")
       setConnected(false)
-      setMembers([])
       return
     }
 
-    let cancelled = false
-    setConnected(false)
-    setMembers([])
+    const socket = io(socketUrl, {
+      auth: {
+        atoken: getCookie("atoken"),
+        aid: getCookie("aid"),
+        aalias: getCookie("aalias"),
+      },
+    })
+    socketRef.current = socket
 
-    const piesocket = new PieSocket({
-      clusterId: "s14454.nyc1",
-      apiKey,
-      notifySelf: true,
-      userId: String(currentUser),
-      presence: true,
+    socket.on("connect", () => {
+      setConnected(true)
+      socket.emit("join_room", room.hash)
     })
 
-    piesocketRef.current = piesocket
+    socket.on("new_message", (payload: { uuid?: string; sender?: string; message?: string; created_at?: string }) => {
+      const { uuid, sender = "Unknown", message = "" } = payload
+      if (!message) return
+      setMessages((prev) => {
+        if (uuid && prev.some((m) => m.uuid === uuid)) return prev
+        return [...prev, { uuid, sender, message, created_at: payload.created_at ?? new Date().toISOString() }]
+      })
+    })
 
-    const subscribeToRoom = async () => {
-      try {
-        // IMPORTANT: subscribe to room.hash to match backend publish (roomId = $room->hash)
-        const ch = await piesocket.subscribe(room.hash)
-        if (cancelled) return
-
-        channelRef.current = ch
-        setConnected(true)
-
-        const updateMembersFromPresencePayload = (payload: unknown) => {
-          const membersPayload = (payload as { members?: Array<{ user?: string }> })?.members
-          if (!Array.isArray(membersPayload)) return
-          const next = Array.from(new Set(membersPayload.map((m) => m?.user).filter(Boolean) as string[]))
-          setMembers(next)
-        }
-
-        // Presence events
-        ch.listen("system:member_joined", updateMembersFromPresencePayload)
-        ch.listen("system:member_left", updateMembersFromPresencePayload)
-
-        // Chat messages
-        ch.listen("new_message", (payload: unknown) => {
-          const data = (payload as { data?: unknown })?.data ?? payload
-          const msg = data as { uuid?: string; id?: string; sender?: string; message?: string } | null
-          if (!msg) return
-
-          const uuid = msg.uuid ?? msg.id
-          const sender = msg.sender ?? "Unknown"
-          const message = msg.message ?? ""
-          if (!message) return
-
-          setMessages((prev) => {
-            if (uuid && prev.some((m) => m.uuid === uuid)) return prev
-            return [...prev, { uuid, sender, message, created_at: new Date().toISOString() }]
-          })
-        })
-      } catch (err) {
-        console.error("Failed to subscribe to PieSocket room", err)
-        setConnected(false)
-      }
-    }
-
-    void subscribeToRoom()
+    socket.on("disconnect", () => setConnected(false))
 
     return () => {
-      cancelled = true
-      channelRef.current = null
-      piesocketRef.current = null
+      socket.emit("leave_room", room.hash)
+      socket.disconnect()
+      socketRef.current = null
       setConnected(false)
       setMembers([])
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        ;(piesocket as any)?.disconnect?.()
-      } catch {
-        // ignore
-      }
     }
   }, [room?.hash, currentUser])
 
@@ -189,23 +148,30 @@ export function ChatRoom({ roomHash, currentUsername }: ChatRoomProps) {
 
     async function sendMessage(e: React.FormEvent) {
         e.preventDefault()
-        if (!newMessage.trim() || !room || sending) return
+        if (!newMessage.trim() || !room || sending || !socketRef.current) return
 
         setSending(true)
     const messageUuid =
       typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `msg-${Date.now()}-${Math.random().toString(36).slice(2)}`
     const optimistic: ChatMessage = { uuid: messageUuid, sender: currentUser, message: newMessage, created_at: new Date().toISOString() }
     try {
-      // Optimistic UI update (feels instant). SDK events will be deduped by uuid.
       setMessages((prev) => [...prev, optimistic])
             setNewMessage("")
       setShowEmojiPicker(false)
 
-      await apiCall("post", "/chat/messages", { hash: room.hash, message: newMessage, uuid: messageUuid, sender: currentUser })
+      socketRef.current.emit(
+        "send_message",
+        { roomHash: room.hash, message: newMessage, uuid: messageUuid },
+        (ack: { success?: boolean; error?: string }) => {
+          if (ack?.error) {
+            console.error("Socket send_message failed:", ack.error)
+            setMessages((prev) => prev.filter((m) => m.uuid !== messageUuid))
+          }
+        },
+      )
         } catch (err) {
       console.error("Failed to send message", err)
       setMessages((prev) => prev.filter((m) => m.uuid !== messageUuid))
-      alert("Failed to send message. Please try again.")
         } finally {
             setSending(false)
         }
@@ -256,13 +222,6 @@ export function ChatRoom({ roomHash, currentUsername }: ChatRoomProps) {
             <h2 className="font-semibold text-white">{room.room}</h2>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-gray-400">
               <span>@{room.username}</span>
-              <span className="text-gray-600">•</span>
-              <span>Online: {members.length}</span>
-              {members.length > 0 && (
-                <span className="max-w-[55vw] truncate text-gray-500 sm:max-w-[32rem]">
-                  {members.join(", ")}
-                </span>
-              )}
             </div>
           </div>
           {connected && <div className="h-2 w-2 rounded-full bg-green-500" title="Connected" />}

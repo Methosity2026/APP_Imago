@@ -35,7 +35,9 @@ Route::prefix("/api")->group(function () {
 
     // Registration endpoints (Imago AddMember flow)
     Route::post('/register', [ApiController::class, "register"])
-        ->middleware('throttle:3,1');
+        ->middleware('throttle:30,1');
+    Route::post('/upload-photo', [ApiController::class, "uploadPhoto"])
+        ->middleware('throttle:30,1');
     Route::post('/validate-email', [ApiController::class, "validateEmail"])
         ->middleware('throttle:10,1');
     Route::post('/validate-alias', [ApiController::class, "validateAlias"])

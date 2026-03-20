@@ -438,7 +438,7 @@ export default function MatchProfile({ matchId }: MatchProfilePageProps) {
                                             <circle
                                                 cx="20" cy="20" r="16" stroke="url(#matchGradient)" strokeWidth="3" fill="none"
                                                 strokeDasharray={`${2 * Math.PI * 16}`}
-                                                strokeDashoffset={`${2 * Math.PI * 16 * (1 - animatedMatch / 100)}`}
+                                                strokeDashoffset={`${2 * Math.PI * 16 * (1 - Math.min(animatedMatch, 100) / 100)}`}
                                                 strokeLinecap="round"
                                                 className="transition-all duration-1000 ease-out"
                                             />
@@ -483,16 +483,19 @@ export default function MatchProfile({ matchId }: MatchProfilePageProps) {
                                                 strokeLinecap="round"
                                                 className="transition-all duration-1000 ease-out"
                                             />
+                                            {animatedImago === 0 && (
+                                                <circle
+                                                    cx="36"
+                                                    cy="20"
+                                                    r="2.5"
+                                                    fill="#f97316"
+                                                    className="drop-shadow-md"
+                                                />
+                                            )}
                                         </svg>
                                         <div className="absolute inset-0 flex items-center justify-center">
                                             <span className="text-sm font-bold text-white drop-shadow-md">{Math.round(normalizedProfile.matchImago)}%</span>
                                         </div>
-
-                                        {/* Show indicator if 0% */}
-                                        {normalizedProfile.matchImago === 0 && (
-                                            <div className="absolute -top-1 -right-1 w-3 h-3 bg-yellow-500 rounded-full border-2 border-black/40"
-                                                 title="Imago score not available" />
-                                        )}
                                     </div>
                                     <span className="text-[10px] font-bold uppercase tracking-wider mt-1.5 text-muted-foreground">Imago</span>
                                 </div>

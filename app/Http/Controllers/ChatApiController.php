@@ -58,50 +58,11 @@ class ChatApiController extends Controller
             'message' => $message,
         ]);
 
-        // Publish to PieSocket for real-time delivery
-        // Note: PieSocket publish API requires key+secret in body (not Bearer token)
-        $curl = curl_init();
-
-        $post_fields = [
-            'key' => config('services.piesocket.key'),
-            'secret' => config('services.piesocket.secret'),
-            'roomId' => $hash,
-            'message' => [
-                'event' => 'new_message',
-                'data' => [
-                    'uuid' => $uuid,
-                    'sender' => $sender,
-                    'message' => $message,
-                ],
-            ],
-        ];
-
-        $cluster = config('services.piesocket.cluster');
-
-        curl_setopt_array($curl, [
-            CURLOPT_URL => "https://{$cluster}.piesocket.com/api/publish",
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CUSTOMREQUEST => 'POST',
-            CURLOPT_POSTFIELDS => json_encode($post_fields),
-            CURLOPT_HTTPHEADER => [
-                'Content-Type: application/json',
-            ],
-            CURLOPT_SSL_VERIFYPEER => false,
-        ]);
-
-        $response = curl_exec($curl);
-        $httpCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
-        curl_close($curl);
-
-            return response()->json([
-                'success' => true,
-                'message' => $chatMessage,
-            'debug_socket' => [
-                'code' => $httpCode,
-                'response' => $response
-            ]
-            ], 200);
-        }
+        return response()->json([
+            'success' => true,
+            'message' => $chatMessage,
+        ], 200);
+    }
 
     public function listMessages(Request $request)
     {

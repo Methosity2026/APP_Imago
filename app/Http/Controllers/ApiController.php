@@ -82,6 +82,64 @@ class ApiController extends Controller
     }
 
     /**
+     * Upload a photo to ImgBB and return the URLs.
+     * Frontend sends the image file; we proxy to ImgBB to keep the API key server-side.
+     * Returns: { medium_url, delete_url, display_url, thumb_url }
+     */
+    public function uploadPhoto(Request $request)
+    {
+        $request->validate([
+            'image' => 'required|image|max:65536', // 64MB max per ImgBB
+            'caption' => 'nullable|string|max:100',
+        ]);
+
+        $file = $request->file('image');
+        $base64 = base64_encode(file_get_contents($file->getRealPath()));
+
+        $apiKey = config('services.imgbb.api_key');
+        $uploadUrl = config('services.imgbb.upload_url');
+
+        $ch = curl_init();
+        curl_setopt_array($ch, [
+            CURLOPT_URL => $uploadUrl . '?key=' . $apiKey,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => [
+                'image' => $base64,
+                'name' => $request->input('caption', $file->getClientOriginalName()),
+            ],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 60,
+        ]);
+
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlError = curl_error($ch);
+        curl_close($ch);
+
+        if ($curlError) {
+            Log::error('ImgBB upload cURL error:', ['error' => $curlError]);
+            return response()->json(['success' => false, 'message' => 'Upload failed: connection error'], 500);
+        }
+
+        $decoded = json_decode($response, true);
+
+        if ($httpCode !== 200 || !($decoded['success'] ?? false)) {
+            Log::error('ImgBB upload failed:', ['status' => $httpCode, 'response' => $decoded]);
+            return response()->json(['success' => false, 'message' => 'Upload failed'], 500);
+        }
+
+        $data = $decoded['data'];
+
+        return response()->json([
+            'success' => true,
+            'medium_url' => $data['medium']['url'] ?? $data['display_url'] ?? $data['url'],
+            'delete_url' => $data['delete_url'] ?? '',
+            'display_url' => $data['display_url'] ?? $data['url'],
+            'thumb_url' => $data['thumb']['url'] ?? $data['url'],
+        ]);
+    }
+
+    /**
      * Register a new member via Imago AddMember API
      */
     public function register(Request $request)
@@ -131,6 +189,10 @@ class ApiController extends Controller
             'searchWorkType' => 'nullable|array',
             'familyOptions' => 'nullable|array',
             'searchWorkShift' => 'nullable|array',
+            'photos' => 'nullable|array',
+            'photos.*.caption' => 'nullable|string',
+            'photos.*.medium_url' => 'nullable|string|url',
+            'photos.*.delete_url' => 'nullable|string',
         ], [
             'alias.regex' => 'Alias can only contain letters, numbers, underscore and dash',
             'password.regex' => 'Password must contain uppercase, lowercase and a number',
@@ -273,7 +335,11 @@ class ApiController extends Controller
                     "SearchWorkShift" => array_map(fn($i) => in_array((string)$i, $validated['searchWorkShift'] ?? []), range(1, 4)),
                 ],
                 "Activity" => $activitiesArray,
-                "Photo" => [], // Photos would need separate upload handling
+                "Photo" => collect($validated['photos'] ?? [])->filter(fn($p) => !empty($p['medium_url']))->map(fn($p) => [
+                    "Caption" => $p['caption'] ?? '',
+                    "MediaLink" => $p['medium_url'],
+                    "DeleteURL" => $p['delete_url'] ?? '',
+                ])->values()->toArray(),
             ],
         ];
 
