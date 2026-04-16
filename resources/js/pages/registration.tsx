@@ -564,6 +564,12 @@ export default function Registration() {
         if (!formState.name.trim()) errors.push("Last name is required")
         else if (formState.name.length < 2) errors.push("Last name must be at least 2 characters")
 
+        // Address validation
+        if (!formState.address.trim()) errors.push("Street address is required")
+
+        // Postal code validation
+        if (!formState.postalCode.trim()) errors.push("Postal code is required")
+
         // Phone validation (optional but if provided must be valid)
         if (formState.mobile.trim()) {
           const cleanPhone = formState.mobile.replace(/[\s\-\(\)]/g, '')
@@ -792,7 +798,10 @@ export default function Registration() {
         searchWorkType: formState.searchWorkType,
         searchWorkShift: formState.searchWorkShift,
         introText: formState.introText,
-        activities: formState.activities,
+        activities: formState.activities.map(id => ({
+          id,
+          label: (activityData as any[])?.find((a: any) => a.Activity_ID === id)?.Activity_EN || '',
+        })),
         photos: uploadedPhotos,
       }
 
@@ -944,6 +953,16 @@ export default function Registration() {
               className="mt-1"
             />
           </div>
+          {/* Street Address */}
+          <div className="col-span-2">
+            <Label className="text-sm font-medium text-gray-700">{labels?.Address1 || "Street Address"} <span className="text-red-500">*</span></Label>
+            <Input
+              value={formState.address}
+              onChange={(e) => updateForm("address", e.target.value)}
+              placeholder="123 Main St"
+              className="mt-1 h-11 rounded-xl"
+            />
+          </div>
           {/* City */}
           <div className="col-span-2">
             <Label className="text-sm font-medium text-gray-700">{labels?.City || "City"}</Label>
@@ -1013,7 +1032,7 @@ export default function Registration() {
           )}
           {/* Postal Code */}
           <div>
-            <Label className="text-sm font-medium text-gray-700">Postal code</Label>
+            <Label className="text-sm font-medium text-gray-700">Postal code <span className="text-red-500">*</span></Label>
             <Input
               value={formState.postalCode}
               onChange={(e) => updateForm("postalCode", e.target.value.toUpperCase())}

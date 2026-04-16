@@ -378,7 +378,19 @@ export default function MatchProfile({ matchId }: MatchProfilePageProps) {
 
                                     {/* Heart Button */}
                                     <button
-                                        onClick={() => setIsFavorite(!isFavorite)}
+                                        onClick={async () => {
+                                            const newState = !isFavorite;
+                                            setIsFavorite(newState);
+                                            try {
+                                                await apiCall('put', '/favorite', {
+                                                    Match_ID: matchId,
+                                                    InFavorite: newState ? 1 : 0,
+                                                });
+                                            } catch (err) {
+                                                console.error('Failed to update favorite', err);
+                                                setIsFavorite(!newState);
+                                            }
+                                        }}
                                         className="bg-white/20 backdrop-blur-md rounded-full p-2 shadow-lg hover:scale-110 transition-transform duration-200 border border-white/10"
                                     >
                                         <Heart className={`h-4 w-4 ${isFavorite ? "fill-red-500 text-red-500" : "text-white"}`} />

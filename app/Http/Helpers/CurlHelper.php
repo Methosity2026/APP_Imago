@@ -70,7 +70,6 @@ class CurlHelper
         if ($response === false) {
             $error = curl_error($curl);
             $errno = curl_errno($curl);
-            curl_close($curl);
             Log::error("CurlHelper [{$method} {$path}] failed", [
                 'url' => $url,
                 'error' => $error,
@@ -80,7 +79,6 @@ class CurlHelper
         }
 
         $httpCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
-        curl_close($curl);
 
         if ($httpCode >= 400) {
             Log::warning("CurlHelper [{$method} {$path}] HTTP {$httpCode}", [

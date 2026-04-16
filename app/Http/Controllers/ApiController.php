@@ -114,7 +114,6 @@ class ApiController extends Controller
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curlError = curl_error($ch);
-        curl_close($ch);
 
         if ($curlError) {
             Log::error('ImgBB upload cURL error:', ['error' => $curlError]);
@@ -158,10 +157,10 @@ class ApiController extends Controller
             ],
             'firstName' => 'required|string|min:2|max:100',
             'name' => 'required|string|min:2|max:100',
-            'address' => 'nullable|string|max:255',
+            'address' => 'required|string|max:255',
             'city' => 'nullable|string|max:100',
             'province' => 'nullable|string|max:100',
-            'postalCode' => 'nullable|string|max:20',
+            'postalCode' => 'required|string|max:20',
             'country' => 'nullable|string|max:100',
             'mobile' => 'nullable|string',
             'searchRadius' => 'required|integer|min:25|max:500',
@@ -174,6 +173,8 @@ class ApiController extends Controller
             'languages' => 'required|array|min:1',
             'introText' => 'required|string|min:20|max:300',
             'activities' => 'required|array|min:1',
+            'activities.*.id' => 'required',
+            'activities.*.label' => 'nullable|string',
             'myWeight' => 'nullable|string',
             'searchWeight' => 'nullable|array',
             'myHeight' => 'nullable|string',
@@ -254,10 +255,10 @@ class ApiController extends Controller
 
         // Build activities array
         $activitiesArray = [];
-        foreach ($validated['activities'] as $index => $actId) {
+        foreach ($validated['activities'] as $index => $act) {
             $activitiesArray[] = [
-                'Activity_ID' => (string)$actId,
-                'Activity_FR' => '', // Will be filled by API
+                'Activity_ID' => (string)($act['id'] ?? $act),
+                'Activity_FR' => $act['label'] ?? '',
             ];
         }
         if (count($activitiesArray) > 0) {
@@ -336,9 +337,11 @@ class ApiController extends Controller
                 ],
                 "Activity" => $activitiesArray,
                 "Photo" => collect($validated['photos'] ?? [])->filter(fn($p) => !empty($p['medium_url']))->map(fn($p) => [
+                    "IDMedia" => 0,
                     "Caption" => $p['caption'] ?? '',
                     "MediaLink" => $p['medium_url'],
-                    "DeleteURL" => $p['delete_url'] ?? '',
+                    "DeleteLink" => $p['delete_url'] ?? '',
+                    "StatusCode" => 0,
                 ])->values()->toArray(),
             ],
         ];
@@ -896,7 +899,7 @@ class ApiController extends Controller
 
         Log::info('MemberUpdate payload:', $payload);
 
-        $raw = CurlHelper::put("UpdateMember", $payload);
+        $raw = CurlHelper::put("MemberUpdate", $payload);
         $decoded = json_decode($raw, true);
 
         Log::info('MemberUpdate response:', $decoded ?? ['raw' => $raw]);
