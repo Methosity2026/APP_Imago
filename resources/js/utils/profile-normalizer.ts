@@ -8,31 +8,47 @@
 interface CriteriaDetailItem {
     MatchLabel: string
     MatchResult?: boolean
+    ColorCode?: string
 }
 
 interface MatchProfileData {
     Avatar: string
     _Alias: string
     Age: number
-    Match_Criteria: string // e.g. "90%"
+    Match_Criteria: string // e.g. "110.00%"
+    Match_Imago?: string   // e.g. "71.00%" (top-level, preferred over Criteria_Details.Imago)
     Criteria_Title: string
+    Bio_Title?: string
     Bio: string
+    Languages?: string | null // "French;English" or null
+    IN_Favorite?: boolean
+    Activity_Title?: string
+    Activity_Details?: Array<{ Activity?: string; Label?: string; Name?: string } | string> | null
+    Album_Title?: string
+    Album_PictureCount?: number
     Chat?: {
+        Title?: string
+        ActiveChat?: number
+        RequestAvailable?: boolean
+        IntroTitle?: string
         IntroDetails?: string
     }
     Criteria_Details: {
-        DISTANCE: CriteriaDetailItem
-        WORK: CriteriaDetailItem
-        DRINKING: CriteriaDetailItem
-        HASKIDS: CriteriaDetailItem
-        WANTKIDS: CriteriaDetailItem
-        HEIGHT: CriteriaDetailItem
-        WEIGHT: CriteriaDetailItem
-        Imago: CriteriaDetailItem
-        SMOKING: CriteriaDetailItem
+        AGE?: CriteriaDetailItem
+        DISTANCE?: CriteriaDetailItem
+        WORK?: CriteriaDetailItem
+        DRINKING?: CriteriaDetailItem
+        HASKIDS?: CriteriaDetailItem
+        WANTKIDS?: CriteriaDetailItem
+        HEIGHT?: CriteriaDetailItem
+        WEIGHT?: CriteriaDetailItem
+        Imago?: CriteriaDetailItem
+        SMOKING?: CriteriaDetailItem
+        WorkShift?: CriteriaDetailItem[]
     }
-    Album: Array<{
+    Album?: Array<{
         MediLink?: string | null
+        Caption?: string | null
     }>
 }
 
@@ -127,19 +143,19 @@ function parseCriteriaScore(val: string | number | undefined): number {
 }
 
 /**
- * Determine color code based on criteria result
- * You can customize this based on your API's color logic
+ * Determine color code. Prefers API-provided ColorCode when present;
+ * falls back to a result-based derivation for legacy payloads.
  */
-function getCriteriaColor(result: boolean | undefined, key: string): string {
-    // Default: true = Green, false = Red
-    // You can add specific logic per key if needed
-    if (result === undefined) return "Yellow" // Unknown
-
-    // Special cases for certain criteria
+function getCriteriaColor(
+    result: boolean | undefined,
+    key: string,
+    apiColor?: string
+): string {
+    if (apiColor) return apiColor
+    if (result === undefined) return "Yellow"
     if (key === "HEIGHT" || key === "WEIGHT") {
         return result ? "Lime" : "Yellow"
     }
-
     return result ? "Green" : "Red"
 }
 
@@ -158,57 +174,61 @@ export function normalizeMatchProfile(
     // Parse Imago score
     const imagoParsed = parseScore(criteria?.Imago?.MatchLabel || "0")
 
-    // Flatten criteria object into array for 2-column grid rendering
-    const criteriaDetails = [
-        {
-            key: "DISTANCE",
-            label: criteria.DISTANCE?.MatchLabel || "—",
-            result: criteria.DISTANCE?.MatchResult ?? true,
-            color: getCriteriaColor(criteria.DISTANCE?.MatchResult, "DISTANCE")
-        },
-        {
-            key: "WORK",
-            label: criteria.WORK?.MatchLabel || "—",
-            result: criteria.WORK?.MatchResult ?? true,
-            color: getCriteriaColor(criteria.WORK?.MatchResult, "WORK")
-        },
-        {
-            key: "DRINKING",
-            label: criteria.DRINKING?.MatchLabel || "—",
-            result: criteria.DRINKING?.MatchResult ?? true,
-            color: getCriteriaColor(criteria.DRINKING?.MatchResult, "DRINKING")
-        },
-        {
-            key: "HASKIDS",
-            label: criteria.HASKIDS?.MatchLabel || "—",
-            result: criteria.HASKIDS?.MatchResult ?? true,
-            color: getCriteriaColor(criteria.HASKIDS?.MatchResult, "HASKIDS")
-        },
-        {
-            key: "WANTKIDS",
-            label: criteria.WANTKIDS?.MatchLabel || "—",
-            result: criteria.WANTKIDS?.MatchResult ?? true,
-            color: getCriteriaColor(criteria.WANTKIDS?.MatchResult, "WANTKIDS")
-        },
-        {
-            key: "HEIGHT",
-            label: criteria.HEIGHT?.MatchLabel || "—",
-            result: criteria.HEIGHT?.MatchResult ?? true,
-            color: getCriteriaColor(criteria.HEIGHT?.MatchResult, "HEIGHT")
-        },
-        {
-            key: "WEIGHT",
-            label: criteria.WEIGHT?.MatchLabel || "—",
-            result: criteria.WEIGHT?.MatchResult ?? true,
-            color: getCriteriaColor(criteria.WEIGHT?.MatchResult, "WEIGHT")
-        },
-        {
-            key: "SMOKING",
-            label: criteria.SMOKING?.MatchLabel || "—",
-            result: criteria.SMOKING?.MatchResult ?? false,
-            color: getCriteriaColor(criteria.SMOKING?.MatchResult, "SMOKING")
-        },
-    ].filter(c => c.label !== "—") // Remove any criteria without labels
+    // Flatten criteria object into array for 2-column grid rendering.
+    // Include AGE and IMAGO (for the Imago progress-bar card). WorkShift is
+    // handled separately below since it's an array, not a single item.
+    const CRITERIA_KEYS: Array<"AGE" | "DISTANCE" | "WORK" | "DRINKING" | "HASKIDS" | "WANTKIDS" | "HEIGHT" | "WEIGHT" | "SMOKING" | "IMAGO"> = [
+        "AGE", "DISTANCE", "WORK", "DRINKING", "HASKIDS",
+        "WANTKIDS", "HEIGHT", "WEIGHT", "SMOKING", "IMAGO",
+    ]
+
+    const criteriaDetails = CRITERIA_KEYS
+        .map(key => {
+            // API uses "Imago" (PascalCase) for the Imago criterion
+            const apiKey = key === "IMAGO" ? "Imago" : key
+            const item = (criteria as Record<string, CriteriaDetailItem | undefined>)[apiKey]
+            return {
+                key,
+                label: item?.MatchLabel || "—",
+                result: item?.MatchResult ?? true,
+                color: getCriteriaColor(item?.MatchResult, key, item?.ColorCode),
+            }
+        })
+        .filter(c => c.label !== "—") // Remove any criteria without labels
+
+    // WorkShift is an array of CriteriaDetailItem inside Criteria_Details
+    const workShift = (criteria?.WorkShift || [])
+        .map(ws => ({
+            label: ws?.MatchLabel || "",
+            result: ws?.MatchResult ?? true,
+            color: getCriteriaColor(ws?.MatchResult, "WORKSHIFT", ws?.ColorCode),
+        }))
+        .filter(ws => ws.label !== "")
+
+    // Languages: API returns "French;English" string, or null
+    const languagesRaw = typeof apiData?.Languages === "string" ? apiData.Languages : ""
+    const languages = languagesRaw
+        .split(";")
+        .map(l => l.trim())
+        .filter(l => l.length > 0)
+
+    // Interests: API's Activity_Details is an array or null. Items may be
+    // strings, or objects with Activity/Label/Name keys. Defensive parsing.
+    const activityRaw = apiData?.Activity_Details
+    const interests: string[] = Array.isArray(activityRaw)
+        ? activityRaw
+            .map(a => {
+                if (typeof a === "string") return a
+                return a?.Label || a?.Activity || a?.Name || ""
+            })
+            .filter(s => s.length > 0)
+        : []
+
+    // Top-level Match_Imago (e.g. "71.00%") is the authoritative imago score.
+    // Fallback to parsing the Criteria_Details.Imago.MatchLabel ("Imago 71,00%").
+    const matchImagoParsed = apiData?.Match_Imago
+        ? parseScore(apiData.Match_Imago)
+        : imagoParsed
 
     return {
         alias: apiData?._Alias || "Unknown",
@@ -217,37 +237,38 @@ export function normalizeMatchProfile(
 
         // Parse percentage strings to numbers (safe)
         matchCriteria: parseCriteriaScore(apiData?.Match_Criteria),
-        matchImago: imagoParsed,
+        matchImago: matchImagoParsed,
 
         criteriaDetails,
 
         bio: apiData?.Bio || "",
-        bioTitle: apiData?.Criteria_Title || "About",
+        // Bio section header. API provides Bio_Title ("Permettez moi de me présenter").
+        // Criteria_Title ("Comparons nos préférences") belongs to the preferences
+        // section, not the bio — kept as final fallback only.
+        bioTitle: apiData?.Bio_Title || apiData?.Criteria_Title || "About",
 
-        // Transform album array (safe)
+        // Transform album array (safe). API provides Caption when available.
         album: (apiData?.Album || [])
             .filter(photo => photo?.MediLink && photo.MediLink.trim() !== "")
             .map(photo => ({
                 url: photo.MediLink || '/placeholder.svg',
-                caption: undefined // API doesn't provide captions yet
+                caption: photo.Caption || undefined
             })),
 
-        albumTitle: "Photo Album",
+        albumTitle: apiData?.Album_Title || "Photo Album",
 
         chat: {
-            title: "Espace Rencontre",
-            active: false, // TODO: Add if API provides chat status
-            canRequest: true, // Always true for now
-            introTitle: "Envie de discuter ?",
+            title: apiData?.Chat?.Title || "Espace Rencontre",
+            active: (apiData?.Chat?.ActiveChat ?? 0) > 0,
+            canRequest: apiData?.Chat?.RequestAvailable ?? true,
+            introTitle: apiData?.Chat?.IntroTitle || "Envie de discuter ?",
             introDetails: apiData?.Chat?.IntroDetails || "Pour préserver la qualité des échanges, les discussions sont ouvertes uniquement sur invitation mutuelle ou demande acceptée."
         },
 
-        // These fields don't exist in current API yet
-        // Add them when API provides the data
-        languages: [], // TODO: Add when API provides language data
-        interests: [], // TODO: Add when API provides interests
-        isFavorite: false, // TODO: Add favorite logic
-        workShift: [], // TODO: Add when API provides workshift data
+        languages,
+        interests,
+        isFavorite: apiData?.IN_Favorite ?? false,
+        workShift,
 
         distance: {
             value: 0, // Extracted from DISTANCE label if needed

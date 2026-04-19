@@ -11,12 +11,22 @@ import {
     Camera,
     MapPin,
     Sparkles,
+    Cake,
+    Scale,
+    Ruler,
+    Baby,
+    Cigarette,
+    Wine,
+    Briefcase,
+    Star,
+    CheckCircle2,
 } from "lucide-react"
 import MainLayout from "@/layouts/main-layout"
 import { useEffect, useState } from "react"
 import { apiCall } from "@/api"
 import { ClipLoader } from "react-spinners"
 import { motion, AnimatePresence } from "framer-motion"
+import { cn } from "@/lib/utils"
 
 interface CriteriaDetailItem {
     MatchLabel: string
@@ -259,34 +269,76 @@ export default function MatchProfile({ matchId }: MatchProfilePageProps) {
         setCurrentImageIndex((prev) => (prev - 1 + galleryImages.length) % galleryImages.length)
     }
 
-    const getDotColor = (colorCode?: string) => {
-        switch (colorCode) {
-            case "Lime":
-            case "Green":
-                return "bg-lime-500"
-            case "Red":
-                return "bg-red-500"
-            case "Yellow":
-                return "bg-yellow-500"
-            default:
-                return "bg-muted"
+    const renderCriteriaItem = (key: string, value: string, colorCode?: string) => {
+        const icons: { [key: string]: typeof Cake } = {
+            AGE: Cake,
+            WEIGHT: Scale,
+            HEIGHT: Ruler,
+            HASKIDS: Baby,
+            WANTKIDS: Sparkles,
+            SMOKING: Cigarette,
+            DRINKING: Wine,
+            WORK: Briefcase,
+            IMAGO: Star,
+            DISTANCE: MapPin,
         }
-    }
+        const Icon = icons[key] || Sparkles
 
-    const renderCriteriaItem = (label: string, value: string, colorCode?: string) => (
-        <div className="space-y-1 transition-all hover:translate-x-1 duration-200">
-            <div className="flex items-center gap-2">
-                <div className={`w-2 h-2 rounded-full ${getDotColor(colorCode)} animate-pulse`} />
-                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    {label}
-                </span>
+        const isMatch = colorCode === "Lime" || colorCode === "Green"
+        const barColor =
+            colorCode === "Green"
+                ? "bg-green-500"
+                : colorCode === "Lime"
+                    ? "bg-lime-500"
+                    : colorCode === "Red"
+                        ? "bg-red-500"
+                        : "bg-zinc-400"
+
+        return (
+            <div className="flex flex-col gap-1.5 py-4 group/item">
+                {/* TITLE LINE: Icon + KEY on left, checkmark on right when aligned */}
+                <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                        <Icon className="h-5 w-5 stroke-[1.5] text-zinc-400 dark:text-zinc-500" />
+                        <span className="text-[11px] font-black uppercase tracking-[0.15em] text-zinc-400 dark:text-zinc-500">
+                            {key}
+                        </span>
+                    </div>
+                    {isMatch && (
+                        <CheckCircle2
+                            className={cn(
+                                "h-5 w-5 shrink-0",
+                                colorCode === "Green" ? "text-green-500" : "text-lime-500"
+                            )}
+                        />
+                    )}
+                </div>
+
+                {/* VALUE LINE */}
+                <div className="text-[17px] font-bold tracking-tight text-zinc-800 dark:text-zinc-100">
+                    {value}
+                </div>
+
+                {/* SUBTITLE LINE */}
+                <div className="text-[13px] font-medium leading-none text-zinc-400 dark:text-zinc-500">
+                    {isMatch ? "Aligné avec vos préférences" : "Ne correspond pas"}
+                </div>
+
+                {/* PROGRESS BAR */}
+                <div className="relative h-1.5 w-full rounded-full overflow-hidden mt-2 bg-zinc-100 dark:bg-zinc-800">
+                    <motion.div
+                        initial={{ width: 0 }}
+                        whileInView={{ width: isMatch ? "100%" : "15%" }}
+                        transition={{ duration: 1, ease: "easeOut" }}
+                        className={cn("absolute h-full rounded-full", barColor)}
+                    />
+                </div>
+
+                {/* SEPARATOR */}
+                <div className="mt-6 h-[1px] w-full bg-zinc-200 dark:bg-zinc-800 opacity-50 group-hover/item:opacity-100 transition-opacity duration-300" />
             </div>
-            <div className="text-sm font-medium text-foreground">{value}</div>
-            <div className="text-xs text-muted-foreground/70">
-                Aligne avec vos préférences
-            </div>
-        </div>
-    )
+        )
+    }
 
     // Separate WorkShift from other criteria
     const workShiftData = normalizedProfile.workShift || []
