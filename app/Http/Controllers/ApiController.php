@@ -8,7 +8,28 @@ use Illuminate\Support\Facades\Log;
 
 class ApiController extends Controller
 {
-    
+    private const SENSITIVE_KEYS = [
+        'Password', 'User_PWD', 'PWD', 'MBR_TOKEN', 'MBR_Token', 'Token',
+    ];
+
+    private static function redact(?array $data): array
+    {
+        if (!is_array($data)) {
+            return [];
+        }
+        $out = [];
+        foreach ($data as $k => $v) {
+            if (in_array($k, self::SENSITIVE_KEYS, true)) {
+                $out[$k] = '[REDACTED]';
+            } elseif (is_array($v)) {
+                $out[$k] = self::redact($v);
+            } else {
+                $out[$k] = $v;
+            }
+        }
+        return $out;
+    }
+
     public function getTest(){
         return ["test" => true];
     }
@@ -346,13 +367,13 @@ class ApiController extends Controller
             ],
         ];
 
-        Log::info('AddMember payload:', $payload);
+        Log::info('AddMember payload:', self::redact($payload));
 
         // Call Imago AddMember API
         $raw = CurlHelper::post("AddMember", $payload);
         $decoded = json_decode($raw, true);
 
-        Log::info('AddMember response:', $decoded ?? ['raw' => $raw]);
+        Log::info('AddMember response:', self::redact($decoded) ?: ['raw' => $raw]);
 
         // Check response
         $mbrId = $decoded['MBR_ID'] ?? -1;
@@ -394,7 +415,7 @@ class ApiController extends Controller
             "User_PWD" => $password,
         ]),1);
 
-        \Illuminate\Support\Facades\Log::info('Imago API Login Response:', $data ?? []);
+        \Illuminate\Support\Facades\Log::info('Imago API Login Response:', self::redact($data));
 
         // Check for valid login: MBR_Status can be 0, 1, 2 (valid) or missing/-1 (invalid)
         // Status 9 (suspended) should still allow login to see account page
@@ -629,7 +650,7 @@ class ApiController extends Controller
             "Question" => $request->Question,
         ];
 
-        Log::info('UpdateAnswers payload:', $payload);
+        Log::info('UpdateAnswers payload:', self::redact($payload));
 
         $raw = CurlHelper::put("UpdateAnswers", $payload);
         $decoded = json_decode($raw, true);
@@ -698,7 +719,7 @@ class ApiController extends Controller
             "InvitationText" => $request->invitation_text ?? "Hi, let's chat!",
         ];
 
-        Log::info('Sending Chat_Request to Imago:', $payload);
+        Log::info('Sending Chat_Request to Imago:', self::redact($payload));
 
         $raw = CurlHelper::post("Chat_Request", $payload);
         $decoded = json_decode($raw, true);
@@ -816,7 +837,7 @@ class ApiController extends Controller
             "Validation_Code" => (int)$request->input('Validation_Code', 0),
         ];
 
-        Log::info('Validation_TwoWay payload:', $payload);
+        Log::info('Validation_TwoWay payload:', self::redact($payload));
 
         $raw = CurlHelper::post("Validation_TwoWay", $payload);
         $decoded = json_decode($raw, true);
@@ -942,7 +963,7 @@ class ApiController extends Controller
             "Member_Intro" => $request->input('Member_Intro', ''),
         ];
 
-        Log::info('UpdateIntro payload:', $payload);
+        Log::info('UpdateIntro payload:', self::redact($payload));
 
         $raw = CurlHelper::put("UpdateIntro", $payload);
         $decoded = json_decode($raw, true);
@@ -1015,7 +1036,7 @@ class ApiController extends Controller
             }
         }
 
-        Log::info('UpdatePreferences payload:', $payload);
+        Log::info('UpdatePreferences payload:', self::redact($payload));
 
         // Read existing preferences from cookie, merge with updates
         $existing = json_decode($request->cookie('aprefs') ?? '{}', true) ?: [];
@@ -1142,7 +1163,7 @@ class ApiController extends Controller
             $payload[$key] = $value;
         }
 
-        Log::info('UpdateNotices payload:', $payload);
+        Log::info('UpdateNotices payload:', self::redact($payload));
 
         $raw = CurlHelper::put("UpdateNotices", $payload);
         $decoded = json_decode($raw, true);
